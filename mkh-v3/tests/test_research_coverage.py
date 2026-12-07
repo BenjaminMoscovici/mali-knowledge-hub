@@ -160,7 +160,7 @@ class ResearchCoverage(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(answer["usage"]["tool_calls"], 1)
 
     def test_issue_excerpt_keeps_a_match_near_the_end_of_a_long_section(self):
-        from companion import tool_output
+        from companion import review_evidence, tool_output
         from knowledge import Evidence
 
         source = self.k.source("reservoir-a")
@@ -173,3 +173,7 @@ class ResearchCoverage(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(preview["text_is_preview"])
         self.assertEqual(preview["text"], text[preview["preview_offset"]:][:len(preview["text"])])
         self.assertEqual(ledger.items[item["id"]]["data"]["text"], text)
+        cited = "Measure inlet turbidity after calibration. [[" + item["id"] + "]]"
+        reviewed = review_evidence(item, self.k, cited)
+        self.assertIn("Measure inlet turbidity after calibration.", reviewed["text"])
+        self.assertEqual(reviewed["text"], text[reviewed["preview_offset"]:][:len(reviewed["text"])])

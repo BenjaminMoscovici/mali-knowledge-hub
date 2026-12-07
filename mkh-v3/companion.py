@@ -376,11 +376,19 @@ def issue_preview(hit, knowledge, query):
     return visible
 
 
-def review_evidence(item, knowledge):
+def review_evidence(item, knowledge, cited_text):
     result = {key: item[key] for key in ("id", "title", "locator")}
     data = item["data"]
     if "text" in data:
-        result.update(text=data["text"][:1400], text_is_preview=len(data["text"]) > 1400)
+        text = data["text"]
+        if len(text) > 1400:
+            marker = "[[" + item["id"] + "]]"
+            cited_passages = [p for p in re.split(r"\n\s*\n", cited_text) if marker in p]
+            offset, excerpt = matching_excerpt(text, " ".join(cited_passages), size=1400)
+            result.update(text=excerpt, text_is_preview=True,
+                          preview_offset=data.get("offset", 0) + offset)
+        else:
+            result.update(text=text, text_is_preview=False)
     if "rows" in data:
         result["measurement_context"] = model_evidence(item, knowledge)["measurement_context"]
         result.update(rows=data["rows"][:6], rows_are_preview=len(data["rows"]) > 6 or bool(data.get("truncated")),
@@ -1016,7 +1024,7 @@ class Companion:
                                 "recent_assignment_context": [m["content"][-1200:] for m in history[-5:] if m.get("role") == "user"],
                                 "latest_request": prompt, "constraints": requirements,
                                 "draft": answer[:10000], "lookups": trace,
-                                "evidence": [review_evidence(e, self.knowledge) for e in evidence[:10]],
+                                "evidence": [review_evidence(e, self.knowledge, answer) for e in evidence[:10]],
                             }
                             review_items = [{"role": "user", "content": json_text(review_input)}]
                             previous_coverage = coverage
