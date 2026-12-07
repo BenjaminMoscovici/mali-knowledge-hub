@@ -1,4 +1,5 @@
 import json
+import os
 import unittest
 from unittest.mock import patch
 
@@ -8,6 +9,7 @@ from companion import Companion, MODES
 from knowledge import Evidence, Knowledge
 
 
+@patch.dict(os.environ, {"MKH_EVIDENCE_PLANNING": "off"})
 class ResearchCoverage(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         def report(key, texts):

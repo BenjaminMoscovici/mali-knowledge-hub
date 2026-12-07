@@ -13,6 +13,8 @@ import httpx
 
 from scope_review import compare, evidence_sources
 from knowledge import EVIDENCE_REF, Evidence, KnowledgeError, json_text
+from research_plan import (COVERAGE_FIELDS, PLAN_CONTEXT, PLAN_FORMAT, PLAN_POLICY,
+                           missing_coverage, prepare_issues, read_plan, structure)
 from retrieval import LocalSemanticSearch, SemanticSearch, matching_excerpt
 
 POLICY = """You are the Mali Knowledge Hub AI Companion. Use the user's language. Help with
@@ -92,6 +94,11 @@ ANSWER_FORMAT = {"type": "json_schema", "name": "companion_turn", "strict": True
         "properties": {"answer": TEXT, "requirement_changes": {"type": "array", "items": {
             "type": "object", "additionalProperties": False, "required": ["dimension", "action", "quote"],
             "properties": {"dimension": TEXT, "action": {"type": "string", "enum": ["set", "remove"]}, "quote": TEXT}}}}}}
+
+
+PLANNED_ANSWER_FORMAT = structure("companion_planned_turn", {
+    **ANSWER_FORMAT["schema"]["properties"], "coverage": COVERAGE_FIELDS,
+})
 
 
 COVERAGE_FORMAT = {"type": "json_schema", "name": "research_coverage", "strict": True,
@@ -823,6 +830,44 @@ class Companion:
         web_used = inherited_web
         try:
             async with asyncio.timeout_at(deadline):
+                plan = None
+                if mode == "deep" and os.getenv("MKH_EVIDENCE_PLANNING", "on").lower() == "on":
+                    yield {"type": "activity", "text": "Planning the evidence needed for your request"}
+                    plan_input = [{"role": "user", "content": json_text({
+                        "request": prompt, "prior_context": history[-2:], "requirements": requirements,
+                    })}]
+                    try:
+                        async with asyncio.timeout_at(min(research_deadline, time.monotonic() + 14)):
+                            async for event in self._provider_request(
+                                model, options, plan_input, [], 850, usage, research_ceiling, planning=True,
+                            ):
+                                if event["type"] == "provider_response":
+                                    self._record_usage(model, usage, event["response"], stage="planning")
+                                    plan = read_plan(event["response"])
+                            if plan:
+                                prefetched = Evidence(self.knowledge, self.web_enabled)
+                                packets = await asyncio.to_thread(prepare_issues, self.knowledge, plan, prefetched)
+                                ledger.items.update(prefetched.items)
+                                ledger.new_evidence.update(prefetched.new_evidence)
+                                ledger.consulted.update(prefetched.consulted)
+                                usage["planned_issues"] = len(plan)
+                                usage["prefetched_passages"] = sum(len(p["passages"]) for p in packets)
+                                items.append({"role": "user", "content": PLAN_CONTEXT + json.dumps(
+                                    packets, ensure_ascii=False, separators=(",", ":"), allow_nan=False)})
+                                for packet in packets:
+                                    step = {"action": "Searching planned evidence", "status": "completed",
+                                            "detail": packet["question"], "query": packet["evidence_query"],
+                                            "evidence_ids": [hit["id"] for hit in packet["passages"]],
+                                            "source_ids": [lead["id"] for lead in packet["source_leads"]]}
+                                    trace.append(step)
+                                    yield {"type": "activity", "text": step["action"], "step": step}
+                    except TimeoutError:
+                        pending = usage.pop("pending_max_usd", 0)
+                        usage["unsettled_max_usd"] = usage.get("unsettled_max_usd", 0) + pending
+                        usage["unpriced_call"] = False
+                        plan = None
+                    except ModelAllowanceReached:
+                        plan = None
                 for step in range(options["steps"] + 2):
                     remaining_tokens = options["total_tokens"] - usage["output_tokens"]
                     if remaining_tokens < 256:
@@ -877,7 +922,7 @@ class Companion:
                             async with asyncio.timeout_at(time_limit):
                                 async for event in self._provider_request(
                                     model, options, request_items, request_tools, remaining_tokens, usage, model_ceiling,
-                                    finishing,
+                                    finishing, planned=bool(plan),
                                 ):
                                     if event["type"] == "provider_response":
                                         document = event["response"]
@@ -1012,9 +1057,17 @@ class Companion:
                     verified_draft = {"text": answer, "evidence": evidence,
                                       "requirements": apply_requirements(requirements, changes, prompt),
                                       "artifacts": list(ledger.artifacts.values())}
-                    # A second provider response sees the assignment and research record,
-                    # without the drafting model's reasoning or conversation prefix.
-                    if trace and (mode == "deep" or any(row["action"] == ACTIVITIES["search_issues"] for row in trace)):
+                    if plan:
+                        coverage = missing_coverage(plan, document, evidence)
+                        usage["open_plan_issues"] = len(coverage)
+                        if (coverage and repair_step is None and not usage.get("unpriced_call")
+                                and step + 2 < options["steps"] and usage["tool_calls"] < native_limit
+                                and time.monotonic() < research_deadline - 5):
+                            repair_step = step + 1
+                            items.append({"role": "user", "content": "Coverage review found these gaps. "
+                                          "Run one focused batch on the unresolved plan items. " + json_text(coverage)})
+                            continue
+                    elif trace and (mode == "deep" or any(row["action"] == ACTIVITIES["search_issues"] for row in trace)):
                         available = options["total_tokens"] - usage["output_tokens"]
                         if (reviews < 2 and step + reviews < options["steps"] and available >= 256
                                 and time.monotonic() - started < options["seconds"] - 8):
@@ -1093,15 +1146,19 @@ class Companion:
         raise CompanionError("The assignment ended before a supported answer was available.")
 
     async def _provider_request(self, model, options, items, tools, remaining_tokens, usage, ceiling,
-                                final_step=False, coverage_review=False):
+                                final_step=False, coverage_review=False, *, planned=False, planning=False):
         body = {
             "model": model, "service_tier": "default", "input": items, "store": False, "stream": True,
             "instructions": POLICY + "\nCurrent assignment date (UTC): " + datetime.now(timezone.utc).date().isoformat() + ("\nExternal web research is enabled." if self.web_enabled
                                        else "\nExternal web research is disabled."),
-            "reasoning": {"effort": options["effort"]}, "text": {"format": ANSWER_FORMAT},
+            "reasoning": {"effort": options["effort"]}, "text": {"format": PLANNED_ANSWER_FORMAT if planned else ANSWER_FORMAT},
             "include": ["reasoning.encrypted_content"],
             "max_output_tokens": min(options["tokens"], remaining_tokens),
         }
+        if planning:
+            body.update(instructions=PLAN_POLICY, text={"format": PLAN_FORMAT}, stream=False,
+                        reasoning={"effort": "low"})
+            body.pop("include")
         if coverage_review:
             body.update(instructions=COVERAGE_POLICY, text={"format": COVERAGE_FORMAT}, stream=False,
                         reasoning={"effort": "low"}, max_output_tokens=min(1000, remaining_tokens))
