@@ -456,6 +456,28 @@ def budget_response(body, usage, ceiling):
     body["max_output_tokens"] = max_output
 
 
+def bounded_finish(items):
+    """Retain the question and tool-call links while reducing older retrieved text."""
+    def shorten(value):
+        if isinstance(value, list):
+            return [shorten(row) for row in value]
+        if not isinstance(value, dict):
+            return value
+        data = value.get("data")
+        if isinstance(data, dict) and isinstance(data.get("text"), str) and len(data["text"]) > 500:
+            value = {**value, "data": {**data, "text": data["text"][:500], "text_is_preview": True}}
+        return {key: shorten(val) for key, val in value.items()}
+
+    result = []
+    for item in items:
+        if item.get("type") == "function_call_output":
+            output = json.loads(item["output"])
+            item = {**item, "output": json.dumps(shorten(output), ensure_ascii=False, separators=(",", ":"))}
+        result.append(item)
+    return [*result, {"role": "user", "content": "The research allowance is nearly used. "
+                     "Answer with supported findings and clearly name each unverified issue."}]
+
+
 class Companion:
     def __init__(self, knowledge, client: httpx.AsyncClient, api_key, web_enabled=False):
         self.knowledge = knowledge
@@ -724,6 +746,8 @@ class Companion:
                     ):
                         if event["type"] == "provider_response":
                             document = event["response"]
+                            iterative_limit_reached |= event.get("budget_limited", False)
+                            final_step |= event.get("budget_limited", False)
                         else:
                             if event["type"] == "draft":
                                 event["basis"] = dict(ledger.consulted)
@@ -925,7 +949,15 @@ class Companion:
             body.update(tools=tools, parallel_tool_calls=True)
             if final_step:
                 body["tool_choice"] = "none"
-        budget_response(body, usage, ceiling)
+        budget_limited = False
+        try:
+            budget_response(body, usage, ceiling)
+        except CompanionError:
+            if coverage_review or not tools or model_cost(model, usage) is None:
+                raise
+            body.update(input=bounded_finish(items), tool_choice="none")
+            budget_response(body, usage, ceiling)
+            budget_limited = True
         usage["unpriced_call"] = True
         try:
             async with self.client.stream(
@@ -944,7 +976,7 @@ class Companion:
                     response.raise_for_status()
                 if "application/json" in response.headers.get("content-type", ""):
                     await response.aread()
-                    yield {"type": "provider_response", "response": response.json()}
+                    yield {"type": "provider_response", "response": response.json(), "budget_limited": budget_limited}
                     return
                 raw = ""
                 last_text = ""
@@ -975,7 +1007,7 @@ class Companion:
                         draft = answer_prefix(raw)
                         if draft and draft != last_text:
                             yield {"type": "draft", "text": draft}
-                        yield {"type": "provider_response", "response": event["response"]}
+                        yield {"type": "provider_response", "response": event["response"], "budget_limited": budget_limited}
                         return
                     elif kind in {"error", "response.failed"}:
                         break
