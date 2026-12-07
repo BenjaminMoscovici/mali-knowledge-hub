@@ -702,7 +702,13 @@ function handleEmailLink() {
 }
 
 async function* jobUpdates(run) {
-  const deadline = Date.now() + 205000;
+  const started = Date.now();
+  let deadline = started + (run.watchSeconds ?? 205) * 1000;
+  const updateDeadline = (status) => {
+    if (Number.isFinite(status.watch_seconds) && status.watch_seconds > 0) {
+      deadline = started + status.watch_seconds * 1000;
+    }
+  };
   const path = "/api/jobs/" + encodeURIComponent(run.id);
   let revision = -1;
   let failures = 0;
@@ -732,6 +738,7 @@ async function* jobUpdates(run) {
             buffer = buffer.slice(end + 2);
             if (!frame.startsWith("data: ")) continue;
             const data = JSON.parse(frame.slice(6));
+            updateDeadline(data);
             arm(5200);
             revision = data.revision;
             yield data;
@@ -742,6 +749,7 @@ async function* jobUpdates(run) {
         arm(14000);
         const response = await request(path + "?after=" + revision, {signal});
         const data = await response.json();
+        updateDeadline(data);
         failures = 0;
         revision = data.revision;
         yield data;
@@ -841,6 +849,7 @@ async function runAssignment(prompt, resumeId) {
         conversation_id: conversationId, signed_in: session.authenticated, mode: byId("analysis-mode").value});
       const job = await run.admission;
       run.id = job.job_id;
+      run.watchSeconds = job.watch_seconds;
       if (active !== run) return;
       sessionStorage.setItem(pendingJobKey, run.id);
     }

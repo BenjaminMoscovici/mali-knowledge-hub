@@ -185,6 +185,12 @@ search is off. These per-assignment estimates exclude hosting and external web f
 Use positive values for MKH_FAST_MAX_MODEL_USD and MKH_DEEP_MAX_MODEL_USD. Rolling
 financial allowances by account and independent professional qualification remain open.
 
+V3.1 Deep defaults to GPT-6.2 Astra with up to 250 seconds for research, synthesis
+and review. A separate model request checks a planned draft against the original
+assignment and its evidence. Material gaps can trigger targeted follow-up. The
+answer reports unresolved gaps or an unfinished review. Fast keeps its short
+research window. MKH_DEEP_MODEL can override the Deep model on the preview.
+
 ## Priorities for the next qualification
 
 * **Complete source access.** The source drawer and Companion enumerate the current published

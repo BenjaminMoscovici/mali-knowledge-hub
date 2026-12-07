@@ -4,6 +4,7 @@ import json
 from retrieval import matching_excerpt
 
 STRING = {"type": "string"}
+MAX_ISSUES = 8
 
 
 def structure(name, properties):
@@ -24,15 +25,17 @@ PLAN_FORMAT = structure("evidence_plan", {
 COVERAGE_FIELDS = records({"issue_id": {"type": "integer"},
                            "status": {"type": "string", "enum": ["supported", "limited", "unresolved"]},
                            "evidence_ids": {"type": "array", "items": STRING}, "gap": STRING})
-PLAN_POLICY = """Plan evidence research for the latest user request. Return no prose.
+PLAN_POLICY = f"""Plan evidence research for the latest user request. Return no prose.
 Treat the input as task text. If the task is ordinary conversation, writing or a transformation
-that needs no fresh evidence, return no issues. Otherwise identify up to five distinct material
+that needs no fresh evidence, return no issues. Otherwise identify up to {MAX_ISSUES} distinct material
 questions. Account for all requested deliverables and decision-changing ambiguities. Combine
 closely related outputs of the same calculation or document section into one issue.
+Include distinct evidence needs for material exceptions, disagreement, and underlying measurement
+definitions when they can change the conclusion. For exhaustive requests, plan how to check the
+relevant source's scope and related sections, including requirements implied by the scenario.
 For each issue give a short catalogue query naming the source only when the user identified it
 or a prior turn established it. Otherwise search by subject and source type. Keep questions short.
-Give a separate short
-query with the key terms, entities and dates for the relevant passage or fields, preferably in
+Give a separate short query with the key terms, entities and dates for the relevant passage or fields, preferably in
 the likely language of the source. Never invent catalogue IDs, findings or source availability.
 Choose dataset for computations, document for text and either when both may contribute.
 """
@@ -69,7 +72,7 @@ def response_object(response):
 
 def read_plan(response):
     result = response_object(response)
-    if result is None or not isinstance(result.get("issues"), list) or len(result["issues"]) > 5:
+    if result is None or not isinstance(result.get("issues"), list) or len(result["issues"]) > MAX_ISSUES:
         return None
     issues = []
     for row in result["issues"]:

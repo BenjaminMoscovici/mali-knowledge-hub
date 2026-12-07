@@ -9,7 +9,7 @@ from companion import Companion, MODES
 from knowledge import Evidence, Knowledge
 
 
-@patch.dict(os.environ, {"MKH_EVIDENCE_PLANNING": "off"})
+@patch.dict(os.environ, {"MKH_EVIDENCE_PLANNING": "off", "MKH_DEEP_MODEL": "gpt-6.2-sol"})
 class ResearchCoverage(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         def report(key, texts):

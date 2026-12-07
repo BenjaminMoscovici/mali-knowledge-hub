@@ -115,6 +115,11 @@ Flag an uninvestigated issue or an unsupported absence claim. A skipped lookup c
 Use the text with each citation to check the claim. When text_is_preview is true, the omitted
 portion is unknown to you. Do not equate clipping with missing source support.
 Do not score based on citation count. Return an empty list if no material gap can be identified.
+If a plan is supplied, assess material requirements against the request itself, including any
+requirements the plan omitted. Compare cited findings with the additional research evidence
+when supplied. Flag materially contradictory or decision-changing evidence left unused, and
+suggest a focused next lookup when the evidence is missing. Return only gaps that could change
+the requested deliverable or its professional use.
 """
 
 
@@ -295,8 +300,9 @@ ACTIVITIES = {
 MODES = {
     "fast": {"default_model": "gpt-6.1-terra", "effort": "low", "steps": 8,
              "tools": 8, "tokens": 1850, "total_tokens": 5000, "seconds": 55, "synthesis_seconds": 18},
-    "deep": {"default_model": "gpt-6.2-sol", "effort": "medium", "steps": 11,
-             "tools": 12, "tokens": 3600, "total_tokens": 10500, "seconds": 110, "synthesis_seconds": 35},
+    "deep": {"default_model": "gpt-6.2-astra", "effort": "medium", "synthesis_effort": "high", "steps": 16,
+             "tools": 20, "tokens": 8400, "total_tokens": 36000, "seconds": 250, "synthesis_seconds": 65,
+             "context_bytes": 58000, "planning_seconds": 36, "provider_seconds": 75, "coverage_rounds": 3},
 }
 # USD per million tokens at the standard short-context rounded catalogue rates.
 RATES = {"gpt-6.1-terra": (1, .05, 5), "gpt-6.2-sol": (2, 0.10, 10), "gpt-6.2-astra": (8, 0.40, 40)}
@@ -404,6 +410,25 @@ def review_evidence(item, knowledge, cited_text):
         result["measurement_context"] = model_evidence(item, knowledge)["measurement_context"]
         result.update(rows=data["rows"][:6], rows_are_preview=len(data["rows"]) > 6 or bool(data.get("truncated")),
                       input_releases=data.get("input_releases", []), sql=data.get("sql"))
+    return result
+
+
+def review_material(ledger, cited, answer, prompt, limit=32000):
+    """Keep cited claims and a selection of unused evidence in a bounded audit input."""
+    cited_ids = {item["id"] for item in cited}
+    remaining = limit
+    result = []
+    for items, query, cited_in_draft in (
+        (cited, answer, True),
+        ((ledger.items[key] for key in reversed(ledger.items)
+          if key in ledger.new_evidence and key not in cited_ids), prompt, False),
+    ):
+        for item in items:
+            packet = {**review_evidence(item, ledger.knowledge, query), "cited_in_draft": cited_in_draft}
+            size = len(json_text(packet).encode())
+            if size <= remaining:
+                result.append(packet)
+                remaining -= size
     return result
 
 
@@ -808,7 +833,9 @@ class Companion:
         deadline = started + options["seconds"]
         research_deadline = deadline - options["synthesis_seconds"]
         input_rate, _, output_rate = RATES.get(model, (0, 0, 0))
-        synthesis_reserve = min(ceiling * .36, (20000 * input_rate * 1.25 + options["tokens"] * output_rate) / 1_000_000)
+        context_bytes = options.get("context_bytes", 28000)
+        synthesis_reserve = min(ceiling * .36, ((context_bytes + 10000) * input_rate * 1.25
+                                                + options["tokens"] * output_rate) / 1_000_000)
         research_ceiling = ceiling - synthesis_reserve
         # The semantic index and query embeddings share the research allowance.
         def embedding_allowed(texts):
@@ -819,6 +846,7 @@ class Companion:
         search_cache = {}
         coverage = None
         reviews = 0
+        planned_reviews = 0
         repair_step = None
         verified_draft = None
         completed_lookups = {}
@@ -841,9 +869,9 @@ class Companion:
                         "request": prompt, "prior_context": history[-2:], "requirements": requirements,
                     })}]
                     try:
-                        async with asyncio.timeout_at(min(research_deadline, time.monotonic() + 14)):
+                        async with asyncio.timeout_at(min(research_deadline, time.monotonic() + options["planning_seconds"])):
                             async for event in self._provider_request(
-                                model, options, plan_input, [], 850, usage, research_ceiling, planning=True,
+                                model, options, plan_input, [], 2100, usage, research_ceiling, planning=True,
                             ):
                                 if event["type"] == "provider_response":
                                     self._record_usage(model, usage, event["response"], stage="planning")
@@ -916,7 +944,7 @@ class Companion:
                             # Leave room for tool schemas, instructions and output where applicable.
                             input_bytes = (model_ceiling - spent - min(options["tokens"], remaining_tokens) * output_rate / 1e6) * 1e6 / (input_rate * 1.25)
                             overhead = 10500 if finishing else 17500
-                            request_items = bounded_context(items, limit=int(max(2500, min(28000, input_bytes - overhead))),
+                            request_items = bounded_context(items, limit=int(max(2500, min(context_bytes, input_bytes - overhead))),
                                                             finishing=finishing)
                             if finishing:
                                 request_tools = []
@@ -1064,15 +1092,47 @@ class Companion:
                                       "requirements": apply_requirements(requirements, changes, prompt),
                                       "artifacts": list(ledger.artifacts.values())}
                     if plan:
-                        coverage = missing_coverage(plan, document, evidence)
+                        planned_gaps = missing_coverage(plan, document, evidence)
+                        audited_gaps = None
+                        if planned_reviews < options["coverage_rounds"] and time.monotonic() < deadline - 8:
+                            yield {"type": "activity", "text": "Checking evidence against your original request",
+                                   "clear_draft": True}
+                            planned_reviews += 1
+                            review_input = {
+                                "latest_request": prompt, "constraints": requirements,
+                                "recent_assignment_context": history[-4:], "plan": plan,
+                                "draft": answer, "lookups": trace,
+                                "evidence": review_material(ledger, evidence, answer, prompt),
+                            }
+                            review_items = [{"role": "user", "content": json_text(review_input)}]
+                            try:
+                                async with asyncio.timeout_at(min(deadline - 5, time.monotonic() + 40)):
+                                    async for event in self._provider_request(
+                                        model, options, review_items, [], options["total_tokens"] - usage["output_tokens"],
+                                        usage, ceiling, coverage_review=True, planned=True,
+                                    ):
+                                        self._record_usage(model, usage, event["response"], stage="coverage")
+                                        audited_gaps = coverage_gaps(event["response"])
+                            except TimeoutError:
+                                pending = usage.pop("pending_max_usd", 0)
+                                usage["unsettled_max_usd"] = usage.get("unsettled_max_usd", 0) + pending
+                                usage["unpriced_call"] = False
+                            except CompanionError:
+                                pass
+                        coverage = list(dict.fromkeys([*planned_gaps, *(audited_gaps or [])]))
                         usage["open_plan_issues"] = len(coverage)
-                        if (coverage and repair_step is None and not usage.get("unpriced_call")
-                                and step + 2 < options["steps"] and usage["tool_calls"] < native_limit
-                                and time.monotonic() < research_deadline - 5):
-                            repair_step = step + 1
+                        if (coverage and planned_reviews < options["coverage_rounds"]
+                                and not usage.get("unpriced_call") and step + 2 < options["steps"]
+                                and time.monotonic() < deadline - 12):
+                            can_research = (not hard_limit and usage["tool_calls"] < native_limit
+                                            and time.monotonic() < research_deadline - 5)
+                            repair_step = step + 1 if can_research else step
                             items.append({"role": "user", "content": "Coverage review found these gaps. "
-                                          "Run one focused batch on the unresolved plan items. " + json_text(coverage)})
+                                          "Check them against the evidence. Use a focused lookup when needed and "
+                                          "available. Revise the deliverable and state any remaining gap. " + json_text(coverage)})
                             continue
+                        if audited_gaps is None:
+                            coverage.append("The separate coverage review could not be completed.")
                     elif trace and (mode == "deep" or any(row["action"] == ACTIVITIES["search_issues"] for row in trace)):
                         available = options["total_tokens"] - usage["output_tokens"]
                         if (reviews < 2 and step + reviews < options["steps"] and available >= 256
@@ -1163,14 +1223,16 @@ class Companion:
         }
         if planning:
             body.update(instructions=PLAN_POLICY, text={"format": PLAN_FORMAT}, stream=False,
-                        reasoning={"effort": "low"})
+                        reasoning={"effort": "medium"})
             body.pop("include")
         if coverage_review:
             body.update(instructions=COVERAGE_POLICY, text={"format": COVERAGE_FORMAT}, stream=False,
-                        reasoning={"effort": "low"}, max_output_tokens=min(1000, remaining_tokens))
+                        reasoning={"effort": "high" if planned else "low"},
+                        max_output_tokens=min(3000 if planned else 1000, remaining_tokens))
             body.pop("include")
         if final_step and not coverage_review:
             body.pop("include", None)
+            body["reasoning"] = {"effort": options.get("synthesis_effort", options["effort"])}
         if tools:
             body.update(tools=tools, parallel_tool_calls=True)
             if final_step:
@@ -1179,7 +1241,8 @@ class Companion:
         usage["unpriced_call"] = True
         try:
             async with self.client.stream(
-                "POST", ENDPOINT, json=body, headers={"Authorization": f"Bearer {self.api_key}"}, timeout=50.0,
+                "POST", ENDPOINT, json=body, headers={"Authorization": f"Bearer {self.api_key}"},
+                timeout=options.get("provider_seconds", 50),
             ) as response:
                 if not response.is_success:
                     await response.aread()

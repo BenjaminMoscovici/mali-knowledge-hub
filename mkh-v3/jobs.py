@@ -11,6 +11,7 @@ class ResearchJob:
     prompt: str
     instructions: str
     conversation: str
+    watch_seconds: int
     task: asyncio.Task | None = None
     activity: str = "Starting the assignment"
     changed: asyncio.Event = field(default_factory=asyncio.Event)
@@ -37,9 +38,9 @@ class ResearchJobs:
         job = self.jobs.get(key)
         return job if job and job.owner == owner else None
 
-    def start(self, key, owner, prompt, instructions, conversation, stream):
+    def start(self, key, owner, prompt, instructions, conversation, stream, watch_seconds):
         self.prune()
-        job = ResearchJob(owner, prompt, instructions, conversation)
+        job = ResearchJob(owner, prompt, instructions, conversation, watch_seconds)
         self.jobs[key] = job
 
         async def run():

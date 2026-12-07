@@ -472,6 +472,8 @@ async def chat(request):
         return error(str(failure), 400)
 
     run_id = str(uuid4())
+    run_seconds = MODES[mode]["seconds"] + 110
+    watch_seconds = run_seconds + 40
 
     async def stream():
         if owner in state.active_owners:
@@ -484,7 +486,7 @@ async def chat(request):
         try:
             if state.slot.locked():
                 yield {"type": "activity", "text": "Waiting for a research slot"}
-            async with asyncio.timeout(165), state.slot:
+            async with asyncio.timeout(run_seconds), state.slot:
                 async for piece in execute():
                     yield piece
         except TimeoutError:
@@ -570,8 +572,9 @@ async def chat(request):
 
 
     if body.get("delivery") == "job":
-        job_id = state.jobs.start(run_id, owner, prompt, instructions or "", conversation_id, stream)
-        response = data_response({"job_id": job_id, "conversation_id": conversation_id}, 202)
+        job_id = state.jobs.start(run_id, owner, prompt, instructions or "", conversation_id, stream, watch_seconds)
+        response = data_response({"job_id": job_id, "conversation_id": conversation_id,
+                                  "watch_seconds": watch_seconds}, 202)
     else:
         async def encoded():
             async for item in stream():
@@ -615,7 +618,8 @@ async def job_status(request):
                 await sync_catalogue(state)
             if not answer_available(state, basis):
                 event = {"type": "error", "text": "A source used in this answer changed. Run the assignment again."}
-        return {"revision": revision, "prompt": job.prompt, "instructions": job.instructions, "conversation_id": job.conversation, "event": event}
+        return {"revision": revision, "prompt": job.prompt, "instructions": job.instructions,
+                "conversation_id": job.conversation, "watch_seconds": job.watch_seconds, "event": event}
 
     watch = request.query_params.get("watch")
     if request.method == "GET" and watch in {"1", "events"}:
