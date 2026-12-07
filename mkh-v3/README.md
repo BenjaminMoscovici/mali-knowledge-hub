@@ -196,9 +196,13 @@ for every input. An unavailable or unqualified original leaves its current publi
 pointer in place.
 
 The batch preserves qualifying originals and exposes tables from delimited files,
-workbook sheets and GeoJSON, including supported members of ZIP archives. It indexes PDF
-and HTML text and stages detected table candidates. PDF layout, some workbook formula
-values and unparsed archive members are named coverage gaps. Source details and the
+workbook sheets and GeoJSON, including supported members of ZIP archives. Workbook
+extraction counts occupied XML cells, preserves published formula caches and keeps the
+formula separately. It never evaluates formulas. It indexes PDF and HTML text and stages
+detected table candidates. A data-only PDF receipt can publish reconciled records from a
+reviewed layout or cells checked against a second PDF engine. This receipt keeps the
+original with its publisher. PDF layout, missing workbook formula caches and unparsed
+archive members are named coverage gaps. Source details and the
 Companion's `read_source_coverage` and `query_component` tools expose the checksum-bound
 edition and its components. Metadata-only records carry no evidence payload. The preview
 upload form continues to create limited source proposals.

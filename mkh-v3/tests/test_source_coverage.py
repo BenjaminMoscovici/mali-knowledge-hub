@@ -1,6 +1,8 @@
 import hashlib
+import importlib.util
 import io
 from pathlib import Path
+import shutil
 import tempfile
 import unittest
 import zipfile
@@ -25,6 +27,75 @@ def make_source(raw, terms):
 
 
 class EditionCoverage(unittest.TestCase):
+    def test_sparse_workbook_preserves_published_formula_cache_and_missing_values(self):
+        stored = io.BytesIO()
+        workbook = openpyxl.Workbook()
+        sheet = workbook.active
+        sheet.append(["Code", "Reported value", "Uncalculated"])
+        sheet.append(["001", "=SUM(1,2)", "=A2"])
+        sheet["Z1048576"] = "Source note"
+        workbook.save(stored)
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(stored) as original, zipfile.ZipFile(buffer, "w") as archive:
+            for name in original.namelist():
+                raw = original.read(name)
+                if name == "xl/worksheets/sheet1.xml":
+                    raw = raw.replace(b"<f>SUM(1,2)</f><v></v>", b"<f>SUM(1,2)</f><v>3</v>")
+                archive.writestr(name, raw)
+        raw, terms = buffer.getvalue(), b"fixture rights"
+        source, receipt = make_source(raw, terms)
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp)
+            manifest = build_edition(source, "sparse.xlsx", raw, receipt, terms, path)
+            k = Knowledge(path, releases=[manifest])
+            coverage = k.inspect(source["id"])["coverage"]
+            self.assertEqual(coverage["status"], "partial")
+            data, formulas = coverage["tables"]
+            self.assertEqual(data["verification"]["occupied_cells"], 7)
+            self.assertEqual(data["verification"]["missing_or_error_cache_cells"], 1)
+            rows = k.query_component(source["id"], data["name"],
+                                     f'SELECT id,code,reported_value,uncalculated,field_26 FROM "{data["name"]}" ORDER BY id',
+                                     Evidence(k, False))["data"]["rows"]
+            self.assertEqual(rows, [{"id":"1048576", "code":None, "reported_value":None, "uncalculated":None, "field_26":"Source note"},
+                                    {"id":"2", "code":"001", "reported_value":3, "uncalculated":None, "field_26":None}])
+            self.assertEqual(formulas["row_count"], 2)
+
+    @unittest.skipUnless(importlib.util.find_spec("fitz") and shutil.which("pdftotext"), "offline PDF tools required")
+    def test_pdf_reconciled_records_respect_data_only_rights_and_line_wrap(self):
+        import fitz
+        with fitz.open() as pdf:
+            page = pdf.new_page()
+            page.insert_text((55, 55), "Declared measurement")
+            page.insert_text((55, 85), "Split label")
+            page.insert_text((245, 100), "13")
+            page.insert_text((315, 100), "9.5")
+            page.insert_text((55, 130), "Complete row")
+            page.insert_text((245, 130), "26")
+            page.insert_text((315, 130), "-")
+            raw = pdf.tobytes()
+        terms = b"fixture data licence"
+        source, receipt = make_source(raw, terms)
+        profile = {"title":"Reviewed records", "page_header_patterns":["Declared measurement"],
+                   "expected_pages":1, "expected_rows":2,
+                   "fields":[{"name":"Unit","type":"text"}, {"name":"Count","type":"integer"},
+                             {"name":"Rate","type":"decimal","null_markers":["-"]}]}
+        receipt.update(scope="data_only", reviewed_layout=profile)
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp)
+            manifest = build_edition(source, "records.pdf", raw, receipt, terms, path)
+            k = Knowledge(path, releases=[manifest])
+            coverage = k.inspect(source["id"])["coverage"]
+            self.assertFalse(coverage["original"]["downloadable"])
+            self.assertFalse((path / "originals").exists())
+            self.assertEqual(coverage["status"], "partial")
+            table, = coverage["tables"]
+            self.assertEqual(table["verification"]["verified_rows"], 2)
+            rows = k.query_component(source["id"], table["name"],
+                                     f'SELECT unit,count,rate FROM "{table["name"]}" ORDER BY source_line',
+                                     Evidence(k, False))["data"]["rows"]
+            self.assertEqual(rows, [{"unit":"Split label", "count":13, "rate":9.5},
+                                    {"unit":"Complete row", "count":26, "rate":None}])
+
     def test_multi_sheet_tables_and_original_are_bound_to_the_same_edition(self):
         buffer = io.BytesIO()
         workbook = openpyxl.Workbook()

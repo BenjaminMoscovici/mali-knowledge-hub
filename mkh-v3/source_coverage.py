@@ -22,7 +22,9 @@ def manifest_coverage(source, detail=False, offset=None):
         counts = {"tables": len(tables), "rows": sum(t["row_count"] for t in tables),
                   "sections": doc.get("sections", 0), "pages": doc.get("pages")}
         out = {"status": "partial" if bundle["gaps"] else "complete",
-               "coverage_scope": "Exact original file of the registered edition", **counts}
+               "coverage_scope": ("Verified source data under component-only reuse terms"
+                                  if bundle["rights"]["scope"] == "data_only" else "Exact original file of the registered edition"),
+               **counts}
         if detail:
             selected = tables if offset is None else tables[offset:offset + 8]
             out.update(original=bundle["original"], tables=selected, table_count=len(tables), gaps=bundle["gaps"],
@@ -53,7 +55,7 @@ def load_edition(directory, source):
     o = b["original"]
     r = b["rights"]
     if (b["schema"] != 1 or not DIGEST.fullmatch(o["sha256"]) or o["sha256"] != source.get("upstream_checksum")
-            or r["scope"] != "whole_work" or r["source_id"] != source["id"]
+            or r["scope"] not in {"whole_work", "data_only"} or r["source_id"] != source["id"]
             or r["upstream_sha256"] != o["sha256"] or r["reuse_url"] != source.get("reuse_url")
             or r["reuse_sha256"] != source.get("reuse_evidence_sha256")
             or not DIGEST.fullmatch(r["reuse_sha256"]) or not r["basis"]
@@ -63,16 +65,23 @@ def load_edition(directory, source):
             or not all(isinstance(x, str) and 1 <= len(x) <= 500 for x in b["gaps"])):
         raise ValueError("Invalid edition coverage or rights receipt")
     p = edition_original(directory, source)
-    if p.stat().st_size != o["bytes"]:
-        raise ValueError("Edition original size mismatch")
-    with p.open("rb") as f:
-        if hashlib.file_digest(f, "sha256").hexdigest() != o["sha256"]:
-            raise ValueError("Edition original checksum mismatch")
+    if r["scope"] == "whole_work":
+        if o.get("downloadable", True) is not True or p.stat().st_size != o["bytes"]:
+            raise ValueError("Edition original size or availability mismatch")
+        with p.open("rb") as f:
+            if hashlib.file_digest(f, "sha256").hexdigest() != o["sha256"]:
+                raise ValueError("Edition original checksum mismatch")
+    elif (o.get("downloadable") is not False or not b["gaps"]
+          or not (r.get("reviewed_layout") or r.get("verified_grids") is True)):
+        raise ValueError("Data-only coverage must keep the original private and declare its scope")
     tables = {}
     for table in b["tables"]:
         name, digest = table["name"], table["sha256"]
+        verification = table.get("verification", {})
         if (not IDENTIFIER.fullmatch(name) or name in tables or not DIGEST.fullmatch(digest)
                 or not {"id", "locator"} <= table["columns"].keys()
+                or any(verification[field] != table["row_count"] for field in ("verified_rows", "verified_cells")
+                       if field in verification)
                 or not all(IDENTIFIER.fullmatch(key) and kind in {"TEXT", "INTEGER", "REAL"}
                            for key, kind in table["columns"].items())):
             raise ValueError("Invalid edition table metadata")

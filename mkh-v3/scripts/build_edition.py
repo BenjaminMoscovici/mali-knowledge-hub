@@ -113,6 +113,62 @@ class Package:
                             "headers": dict(zip(keys, headers, strict=True)), "row_count": snapshot["row_count"],
                             "sha256": snapshot["sha256"]})
 
+    def pdf_layout(self, raw, profile):
+        from scripts.pdf_records import extract
+        rows, checks = extract(raw, profile)
+        self.store_table(profile["title"], ["PDF page", "Source line", "Source indent",
+                                            *(f["name"] for f in profile["fields"])], rows, None)
+        unresolved = sum(item["engine_disagreements"] + item["parse_rejections"] for item in checks)
+        row_count = sum(item["verified_rows"] for item in checks)
+        if profile.get("expected_rows", row_count) != row_count or profile.get("expected_pages", len(checks)) != len(checks):
+            raise ValueError("The reviewed layout did not reproduce the expected page and row counts")
+        self.tables[-1]["verification"] = {
+            "method": "Independent PDF layout and coordinate text agreement for each published row",
+            "pages_checked": len(checks), "verified_rows": row_count, "unresolved_rows": unresolved,
+            "first_pdf_page": checks[0]["page"], "last_pdf_page": checks[-1]["page"],
+        }
+        if unresolved:
+            self.gaps.append(f"{unresolved} candidate rows were held because parsing or cross-engine checks did not agree.")
+
+    def verified_pdf_grids(self, raw, decimal_separator=None):
+        from scripts.pdf_grid import extract
+        tables, gaps = extract(raw)
+        self.store_verified_grids(tables, gaps, decimal_separator)
+
+    def store_verified_grids(self, tables, gaps, decimal_separator=None):
+        from scripts.pdf_records import field_value
+        fields = ["Table locator", "PDF page", "Table row", "Table column", "Printed value"]
+        numeric_fields = decimal_separator in {".", ","}
+        if numeric_fields:
+            fields.extend(["Numeric value", "Number notation"])
+
+        def normalized():
+            for label, rows, _ in tables:
+                for locator, row in rows:
+                    values = [label, *row]
+                    if numeric_fields:
+                        try:
+                            numeric = field_value(row[-1], {"type": "decimal", "decimal_separator": decimal_separator})
+                        except ValueError:
+                            numeric = None
+                        notation = ("percent" if row[-1].endswith("%") else "number") if numeric is not None else None
+                        values.extend([numeric, notation])
+                    yield locator, values
+
+        unresolved = sum(item[2] for item in tables)
+        self.store_table("Reconciled PDF table cells", fields, normalized(), None)
+        self.tables[-1]["verification"] = {
+            "method": "Independent PDF word geometry reconciled for each published cell",
+            "verified_cells": sum(len(rows) for _, rows, _ in tables), "unresolved_cells": unresolved,
+            "source_tables": len(tables),
+        }
+        if unresolved:
+            self.gaps.append(f"{unresolved} candidate cells were held because both PDF engines did not agree.")
+        if gaps:
+            self.gaps.append(f"{len(gaps)} additional page or table gaps are listed in the coverage inventory.")
+            self.attachments.extend({"name": gap, "status": "unverified"} for gap in gaps)
+        self.gaps.append("Only verified cells from detected numeric grids are included. Table row and column refer to the original page layout.")
+
     def csv(self, label, raw, suffix):
         text = raw.decode("utf-8-sig")
         delimiter = "\t" if suffix == ".tsv" else ","
@@ -129,32 +185,41 @@ class Package:
 
     def workbook(self, label, raw):
         from openpyxl import load_workbook
+        from scripts.workbook_cells import sheet_contents
         with zipfile.ZipFile(io.BytesIO(raw)) as archive:
             if len(archive.infolist()) > 1000 or sum(f.file_size for f in archive.infolist()) > 4 * MAX_BYTES:
                 raise ValueError("Workbook expands beyond the packaging budget")
+            visual_assets = [name for name in archive.namelist()
+                             if name.startswith(("xl/drawings/", "xl/charts/", "xl/media/")) and not name.endswith("/")]
+        if visual_assets:
+            self.gaps.append("Workbook charts or drawings are preserved in the original file but not represented as queryable visual objects.")
         with closing(load_workbook(io.BytesIO(raw), read_only=True, data_only=False, keep_links=False)) as book:
             for sheet in book:
-                if (sheet.max_row or 0) * (sheet.max_column or 0) > MAX_CELLS:
-                    self.gaps.append(f"Sheet {sheet.title} exceeds the analytical processing limit and is preserved in the original.")
+                name = f"{label} / {sheet.title}"
+                try:
+                    values, formulas, occupied_cells = sheet_contents(sheet, MAX_CELLS)
+                except ValueError as exc:
+                    self.gaps.append(f"Sheet {sheet.title} was held. {exc}")
                     self.attachments.append({"name": sheet.title, "status": "original_only"})
                     continue
-                rows = iter(sheet.rows)
-                header = next(rows, ())
-                name = f"{label} / {sheet.title}"
-                cells = [c.value for c in header]
-                values = []
-                formulas = any(c.data_type == "f" for c in header)
-                for i, row in enumerate(rows, 2):
-                    vals = [c.value for c in row]
-                    if any(v is not None for v in vals):
-                        values.append((i, vals))
-                    formulas |= any(c.data_type == "f" for c in row)
-                if cells or values:
-                    self.store_table(name, cells, values)
-                else:
+                if not values:
                     self.attachments.append({"name": name, "status": "empty_sheet"})
+                    continue
+                header_at, headers = values[0]
+                self.store_table(name, headers, values[1:], header_at)
+                missing = sum(f["cached_type"] in (None, "e") for f in formulas.values())
+                self.tables[-1]["verification"] = {
+                    "method": "Worksheet XML and typed reader occupied-cell reconciliation",
+                    "occupied_cells": occupied_cells, "source_rows": len(values),
+                    "formula_cells": len(formulas), "missing_or_error_cache_cells": missing,
+                }
                 if formulas:
-                    self.gaps.append(f"{name[:290]} contains preserved formula text. Calculated workbook values have not been independently materialized.")
+                    self.store_table(name + " formulas", ["Excel row", "Excel column", "Formula",
+                                      "Published cached value", "Published cache type"],
+                                      ((f"{row}:{col}", [row, col, f["formula"], f["cached_value"], f["cached_type"]])
+                                       for (row, col), f in sorted(formulas.items())), None)
+                    if missing:
+                        self.gaps.append(f"{name[:290]} has {missing} formula cells without a usable published cached value. No values were calculated.")
 
     def geojson(self, label, raw):
         obj = json.loads(raw)
@@ -253,16 +318,25 @@ class Package:
 
 def build_edition(source, filename, raw, receipt, terms, canon):
     digest = checksum(raw)
+    scope = receipt["scope"]
     if (len(raw) > MAX_BYTES or not raw or not re.fullmatch(r"[a-zA-Z0-9._-]{1,140}", filename)
-            or receipt["scope"] != "whole_work" or receipt["source_id"] != source["id"]
+            or scope not in {"whole_work", "data_only"} or receipt["source_id"] != source["id"]
             or digest != receipt["upstream_sha256"] or digest != source.get("upstream_checksum")
             or receipt["reuse_url"] != source.get("reuse_url") or not receipt["basis"]
             or checksum(terms) != receipt["reuse_sha256"]):
-        raise ValueError("The original and whole-work terms receipt must match the registered edition")
+        raise ValueError("The original and reuse terms receipt must match the registered edition")
     package = Package(canon)
     suffix = Path(filename).suffix.lower()
     result = dict(source)
-    if suffix in {".pdf", ".html", ".htm"}:
+    if scope == "data_only":
+        if suffix != ".pdf" or not (receipt.get("reviewed_layout") or receipt.get("verified_grids") is True):
+            raise ValueError("A data-only PDF requires an approved layout for factual records")
+        if receipt.get("reviewed_layout"):
+            package.pdf_layout(raw, receipt["reviewed_layout"])
+        else:
+            package.verified_pdf_grids(raw, receipt.get("decimal_separator"))
+        package.gaps.append("Only the reviewed source data tables are included under this reuse permission. Original file and other content remain with the publisher.")
+    elif suffix in {".pdf", ".html", ".htm"}:
         from scripts.build_document import build as build_document, publishable
         old_grant = source.get("document_snapshot", {}).get("rights")
         if old_grant not in (receipt, {k: v for k, v in receipt.items() if k != "original_filename"}):
@@ -278,20 +352,29 @@ def build_edition(source, filename, raw, receipt, terms, canon):
         raise ValueError("No analytical components were captured")
     result["reuse_evidence_sha256"] = receipt["reuse_sha256"]
     result["license"] = receipt["basis"]
-    bundle = {"schema": 1, "original": {"sha256": digest, "filename": filename, "bytes": len(raw)},
+    original = {"sha256": digest, "filename": filename, "bytes": len(raw)}
+    if scope == "data_only":
+        original["downloadable"] = False
+    bundle = {"schema": 1, "original": original,
               "rights": receipt, "tables": package.tables, "gaps": list(dict.fromkeys(package.gaps)),
               "attachments": package.attachments}
-    write_asset(canon / "originals" / digest, raw)
+    if scope == "whole_work":
+        write_asset(canon / "originals" / digest, raw)
     if source.get("edition_snapshot") == bundle and source.get("document_snapshot") == result.get("document_snapshot"):
         return source
     result["edition_snapshot"] = bundle
-    snapshot_digest = result.get("document_snapshot", {}).get("sha256")
-    tag = checksum(json.dumps([bundle, snapshot_digest], sort_keys=True, ensure_ascii=False).encode())[:12]
-    result["release"] = result["release"].split(" · edition package ")[0][:106] + " · edition package " + tag
+    result["release"] = packaged_release(result)
     result["compatible_releases"] = list(dict.fromkeys([*source.get("compatible_releases", []), source["release"]]))
     result["compatible_fingerprints"] = list(dict.fromkeys([*source.get("compatible_fingerprints", []),
                                                            checksum(json_text(source).encode())]))
     return result
+
+
+def packaged_release(source):
+    snapshot_digest = source.get("document_snapshot", {}).get("sha256")
+    tag = checksum(json.dumps([source["edition_snapshot"], snapshot_digest],
+                              sort_keys=True, ensure_ascii=False).encode())[:12]
+    return source["release"].split(" · edition package ")[0][:106] + " · edition package " + tag
 
 
 if __name__ == "__main__":

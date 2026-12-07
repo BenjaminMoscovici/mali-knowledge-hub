@@ -191,6 +191,8 @@ async def original_file(request):
     if "edition_snapshot" not in source:
         return error("No original file is published for this edition.", 404)
     original = source["edition_snapshot"]["original"]
+    if original.get("downloadable", True) is not True:
+        return error("The original is available from the source publisher.", 404)
     return FileResponse(edition_original(k.directory, source), filename=original["filename"],
                         media_type="application/octet-stream", headers={**ERROR_HEADERS, "X-Content-Type-Options": "nosniff"})
 

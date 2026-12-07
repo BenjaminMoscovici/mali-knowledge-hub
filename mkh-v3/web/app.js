@@ -263,9 +263,12 @@ async function showSource(id, returnToList) {
           coverage.tables ? coverage.tables + " searchable tables" : null].filter(Boolean).join(" · ")));
       for (const gap of coverage.gaps || []) drawerBody.append(el("p", "source-description", gap));
       if (coverage.original) {
-        const download = el("a", "", "Download the verified original");
-        download.href = "/api/sources/" + encodeURIComponent(id) + "/original";
-        drawerBody.append(download, el("p", "evidence-meta", "SHA-256 " + coverage.original.sha256));
+        if (coverage.original.downloadable !== false) {
+          const download = el("a", "", "Download the verified original");
+          download.href = "/api/sources/" + encodeURIComponent(id) + "/original";
+          drawerBody.append(download);
+        }
+        drawerBody.append(el("p", "evidence-meta", "SHA-256 " + coverage.original.sha256));
       }
       if (coverage.tables?.length) {
         drawerBody.append(dataTable(coverage.tables.map(t => ({
