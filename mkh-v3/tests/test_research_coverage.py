@@ -158,3 +158,18 @@ class ResearchCoverage(unittest.IsolatedAsyncioTestCase):
         self.assertIn("20 fitted guards", answer["text"])
         self.assertEqual(len(requests), 3)
         self.assertEqual(answer["usage"]["tool_calls"], 1)
+
+    def test_issue_excerpt_keeps_a_match_near_the_end_of_a_long_section(self):
+        from companion import tool_output
+        from knowledge import Evidence
+
+        source = self.k.source("reservoir-a")
+        text = "General preface. " * 120 + "Measure inlet turbidity after calibration. " + "End matter. " * 40
+        ledger = Evidence(self.k, False)
+        item = ledger.add(source, "source_passage", "report page 1", {"text": text, "offset": 0, "page": 1})
+        result = tool_output({"issues": [{"query": "inlet turbidity calibration", "hits": [item]}]}, self.k)
+        preview = result["issues"][0]["hits"][0]["data"]
+        self.assertIn("Measure inlet turbidity after calibration.", preview["text"])
+        self.assertTrue(preview["text_is_preview"])
+        self.assertEqual(preview["text"], text[preview["preview_offset"]:][:len(preview["text"])])
+        self.assertEqual(ledger.items[item["id"]]["data"]["text"], text)

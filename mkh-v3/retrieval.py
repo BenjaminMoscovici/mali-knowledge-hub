@@ -40,6 +40,13 @@ def chunks(text, size=1700, overlap=200):
         start = max(start + 1, end - overlap)
 
 
+def matching_excerpt(text, query, size=800):
+    """Return a verbatim window around the matching part of a retrieved passage."""
+    terms = set(tokens(query)) - SEARCH_STOP
+    windows = chunks(text, size=size, overlap=size // 4)
+    return max(windows, key=lambda span: len(terms.intersection(tokens(span[1]))), default=(0, ""))
+
+
 class SearchIndex:
     def __init__(self, sources, profiles=None):
         self.entries = []

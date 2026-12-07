@@ -13,7 +13,7 @@ import httpx
 
 from scope_review import compare, evidence_sources
 from knowledge import EVIDENCE_REF, Evidence, KnowledgeError, json_text
-from retrieval import LocalSemanticSearch, SemanticSearch
+from retrieval import LocalSemanticSearch, SemanticSearch, matching_excerpt
 
 POLICY = """You are the Mali Knowledge Hub AI Companion. Use the user's language. Help with
 ordinary conversation, drafting and translation without needless tools. For material
@@ -351,7 +351,7 @@ def tool_output(result, knowledge, seen=None):
         return model_evidence(result, knowledge) if result.get("origin") == "canon" else result
     if "issues" in result:
         return {**result, "issues": [
-            {**issue, "hits": [issue_preview(hit, knowledge) for hit in issue["hits"]]}
+            {**issue, "hits": [issue_preview(hit, knowledge, issue["query"]) for hit in issue["hits"]]}
             for issue in result["issues"]]}
     # Only descend into known envelopes. Source rows can contain arbitrary field names.
     if "evidence" in result and "matching_sections" in result:
@@ -364,13 +364,15 @@ def tool_output(result, knowledge, seen=None):
     return result
 
 
-def issue_preview(hit, knowledge):
+def issue_preview(hit, knowledge, query):
     if hit.get("origin") != "canon":
         return hit
     visible = model_evidence(hit, knowledge)
     data = visible["data"]
-    if len(data.get("text", "")) > 650:
-        visible["data"] = {**data, "text": data["text"][:650], "text_is_preview": True}
+    if len(data.get("text", "")) > 800:
+        offset, excerpt = matching_excerpt(data["text"], query)
+        visible["data"] = {**data, "text": excerpt, "text_is_preview": True,
+                           "preview_offset": data.get("offset", 0) + offset}
     return visible
 
 
@@ -535,9 +537,10 @@ def bounded_context(items, limit=28000, *, finishing=True):
         item = evidence[key]
         data = item["data"]
         if isinstance(data, dict) and isinstance(data.get("text"), str):
-            data = {field: data[field] for field in ("page", "offset", "period", "text") if field in data}
-            if len(data["text"]) > 1120:
-                data.update(text=data["text"][:1120], text_is_preview=True)
+            # Keep each admitted span intact, including explicitly reopened passages.
+            # Report a search excerpt's exact offset and preserve its preview status.
+            fields = ("page", "offset", "period", "text", "preview_offset", "text_is_preview")
+            data = {field: data[field] for field in fields if field in data}
             item = {field: item[field] for field in ("id", "source_id", "locator", "kind") if field in item}
             item["data"] = data
         size = len(packet(item).encode())
