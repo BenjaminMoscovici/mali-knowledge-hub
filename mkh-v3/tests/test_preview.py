@@ -139,6 +139,10 @@ class CompanionEntryPointTest(unittest.TestCase):
             self.assertEqual(path, "/v1/responses")
             self.assertFalse(payload["store"])
             self.assertTrue(all(tool["type"] == "function" for tool in payload.get("tools", [])))
+            if payload["text"]["format"]["name"] == "research_coverage":
+                output = [{"type": "message", "content": [{"type": "output_text", "text": '{"gaps":[]}'}]}]
+                return httpx.Response(200, json={"status": "completed", "output": output,
+                                                 "usage": {"input_tokens": 34, "output_tokens": 20}})
             call_number = len(provider_calls)
             provider_calls.append(payload)
             for item in payload["input"]:

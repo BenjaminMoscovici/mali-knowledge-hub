@@ -505,7 +505,7 @@ function appendAnswer(turn, parent = messages) {
   }
   if (turn.usage?.retrieval_fallback) footer.append(el("span", "", "Used text search while semantic search was unavailable"));
   if (turn.partial || turn.tool_failures?.length) {
-    footer.append(el("span", "", turn.partial ? "Research incomplete" : "Some research tools could not complete"));
+    footer.append(el("span", "", turn.research_warning || (turn.partial ? "Research incomplete" : "Some research tools could not complete")));
   }
   message.append(footer);
   parent.append(message);

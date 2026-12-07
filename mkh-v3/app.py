@@ -554,6 +554,7 @@ async def chat(request):
                         "basis": piece.get("basis", {}),
                         "artifacts": piece.get("artifacts", []), "research_steps": piece.get("research_steps", []),
                         "web_used": piece["web_used"], "partial": piece["partial"],
+                        "research_warning": piece.get("research_warning"),
                         "tool_failures": piece["tool_failures"], "usage": piece["usage"], "mode": mode,
                     }))
                     if guest:
