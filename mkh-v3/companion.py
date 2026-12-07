@@ -830,7 +830,12 @@ class Companion:
                     document = None
                     # Research can consume only its own time and money. A cancelled
                     # request retains its worst-case charge before synthesis can run.
-                    phases = ("synthesis",) if final_step else ("research", "compressed", "synthesis")
+                    if final_step:
+                        phases = ("synthesis",)
+                    elif repair_step == step and trace and not web_used:
+                        phases = ("review_followup", "synthesis")
+                    else:
+                        phases = ("research", "compressed", "synthesis")
                     for phase in phases:
                         finishing = phase == "synthesis"
                         if phase == "compressed":
@@ -845,7 +850,7 @@ class Companion:
                         request_items = items
                         request_tools = tools
                         spent = model_cost(model, usage)
-                        if phase in ("compressed", "synthesis") and trace and not web_used and spent is not None:
+                        if phase in ("compressed", "synthesis", "review_followup") and trace and not web_used and spent is not None:
                             # Leave room for tool schemas, instructions and output where applicable.
                             input_bytes = (model_ceiling - spent - min(options["tokens"], remaining_tokens) * output_rate / 1e6) * 1e6 / (input_rate * 1.25)
                             overhead = 10500 if finishing else 17500
@@ -1022,13 +1027,16 @@ class Companion:
                                             coverage = coverage_gaps(event["response"])
                             except (TimeoutError, CompanionError):
                                 coverage = previous_coverage
-                            if (coverage and not final_step and reviews == 1 and not usage.get("unpriced_call")
-                                    and time.monotonic() < research_deadline):
+                            if (coverage and reviews == 1 and not usage.get("unpriced_call")
+                                    and usage["tool_calls"] < native_limit
+                                    and step + reviews + 1 < options["steps"]
+                                    and time.monotonic() < research_deadline - 5):
                                 repair_step = step + 1
                                 items.extend(output)
                                 items.append({"role": "user", "content": "Coverage review found these gaps. "
-                                              "Use one focused batch to resolve them where the approved material permits. "
-                                              "Then deliver the best supported answer with accurate gaps. " + json_text(coverage)})
+                                              "Use one focused batch to resolve these gaps. Reopen named evidence IDs "
+                                              "or follow the specific locator or next offset before doing a broader search. "
+                                              "Then deliver the supported answer with accurate gaps. " + json_text(coverage)})
                                 continue
                         elif not coverage:
                             coverage = None
@@ -1148,6 +1156,8 @@ class Companion:
                     elif kind in {"error", "response.failed"}:
                         break
                 raise CompanionError("The model stream was interrupted. You can send the question again.")
+        except httpx.TimeoutException:
+            raise TimeoutError("The provider request timed out.") from None
         except (httpx.HTTPError, ValueError) as error:
             if isinstance(error, CompanionError):
                 raise

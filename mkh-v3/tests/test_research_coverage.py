@@ -61,6 +61,10 @@ class ResearchCoverage(unittest.IsolatedAsyncioTestCase):
                 audit = json.loads(inputs[0]["content"])
                 self.assertEqual(audit["latest_request"], prompt)
                 output = message({"gaps":[] if "Exclude startup pressure" in audit["draft"] else ["Check startup pressure exclusions."]})
+            elif body.get("tools") and inputs[-1].get("content", "").startswith("Continue the original assignment"):
+                packet = json.loads(inputs[-1]["content"].split("available for searching. ", 1)[1])
+                self.assertIn("Check startup pressure", packet["recent_reviews"][-1])
+                output = lookup("pressure", "pressure startup")
             elif not body.get("tools") and inputs[-1]["content"].startswith("Synthesize the original assignment"):
                 packet = json.loads(inputs[-1]["content"].split("available for searching. ", 1)[1])
                 by_text = {x["data"]["text"]: x["id"] for x in packet["evidence"]}
