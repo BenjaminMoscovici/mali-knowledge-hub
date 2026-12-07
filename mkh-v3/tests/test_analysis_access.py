@@ -53,6 +53,14 @@ class FlexibleAccess(unittest.TestCase):
         with self.assertRaises(CompanionError):budget_response(body(),u,.00001)
         with self.assertRaises(CompanionError):budget_response(body(),{**u,"unpriced_call":True},1)
 
+    def test_grouped_text_is_reproducible_and_unsupported_functions_are_explained(self):
+        sql = "SELECT group_concat(id, ', ') AS matched FROM (SELECT id FROM observations WHERE people IS NOT NULL ORDER BY id)"
+        result = self.k.query(["survey-a"], sql, self.ledger)
+        self.assertEqual(result["data"]["rows"], [{"matched": "0, 2"}])
+        self.assertEqual(result["data"]["sql"], sql)
+        with self.assertRaisesRegex(KnowledgeError, r"SQL function hex is unavailable"):
+            self.k.query(["survey-a"], "SELECT hex(id) FROM observations", self.ledger)
+
     def test_issued_passage_is_sent_once_and_reopen_can_restore_it(self):
         from companion import tool_output
         item = self.k.query(["survey-a"], "SELECT COUNT(*) AS n FROM observations", self.ledger)

@@ -231,6 +231,7 @@ TOOL_SPECS = {
     ),
     "query_data": (
         "Run bounded SQLite SELECT or nonrecursive CTE on one approved table. Use link_records for an identifier join. "
+        "You can return grouped text with group_concat or calculate and list matching records in separate calls. "
         "Returns an evidence ID, SQL, result rows and input releases. Include id in row results for individual locators.",
         {"source_ids": {"type": "array", "items": TEXT, "minItems": 1, "maxItems": 1}, "sql": TEXT},
     ),
@@ -547,12 +548,17 @@ def bounded_context(items, limit=28000, *, finishing=True):
     issue_hits = {}
     source_coverage = {}
     review_context = []
+    lookup_failures = {}
+    lookup_names = {item["call_id"]: item["name"] for item in items if item.get("type") == "function_call"}
     researching = False
     for item in items:
         if item.get("type") == "function_call_output":
             researching = True
             response = json.loads(item["output"])
             if isinstance(response, dict):
+                if isinstance(response.get("error"), str):
+                    name = lookup_names.get(item["call_id"], "lookup")
+                    lookup_failures[(name, response["error"][:260])] = None
                 candidates = response.get("sources", [])
                 if response.get("id") and response.get("type"):
                     candidates = [response]
@@ -601,6 +607,8 @@ def bounded_context(items, limit=28000, *, finishing=True):
                       "from this research run; catalogue coverage describes the scope available for searching. "
                       + packet({"sources": source_coverage, "issue_evidence_ids": {q: [key for key in ids if key in kept]
                                                                                   for q, ids in issue_hits.items()},
+                                "lookup_failures": [{"operation": name, "message": error}
+                                                    for name, error in list(lookup_failures)[-6:]],
                                 "recent_reviews": review_context[-2:], "evidence": selected})}]
 
 
@@ -1104,7 +1112,8 @@ class Companion:
                                 "recent_assignment_context": history[-4:], "plan": plan,
                                 "draft": answer,
                                 "lookups": [{key: x[key] for key in ("action", "status", "query", "source_id",
-                                            "locator", "evidence_ids") if key in x} for x in trace],
+                                            "locator", "evidence_ids", "detail") if key in x
+                                            and (key != "detail" or x["status"] != "completed")} for x in trace],
                             }
                             spent = model_cost(model, usage)
                             if spent is not None and input_rate:

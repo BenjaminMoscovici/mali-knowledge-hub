@@ -27,7 +27,7 @@ SQL_FUNCTIONS = {
     "abs", "avg", "coalesce", "count", "date", "floor", "ifnull", "length", "like",
     "lower", "ltrim", "max", "min", "nullif", "replace", "round", "rtrim",
     "substr", "substring", "sum", "trim", "upper", "strftime", "julianday", "lag", "lead",
-    "row_number", "rank", "dense_rank", "percent_rank", "sqrt", "power", "ceil", "total",
+    "row_number", "rank", "dense_rank", "percent_rank", "sqrt", "power", "ceil", "total", "group_concat",
 }
 class KnowledgeError(ValueError):
     """A source or operation is unavailable within the published research boundary."""
@@ -497,14 +497,20 @@ class Knowledge:
             conn.setlimit(sqlite3.SQLITE_LIMIT_ATTACHED, 0)
             deadline = time.monotonic() + 0.35
             conn.set_progress_handler(lambda: time.monotonic() >= deadline, 500)
+            unsupported_function = None
 
             def authorize(action, first, second, database, context):
+                nonlocal unsupported_function
                 if action == sqlite3.SQLITE_SELECT:
                     return sqlite3.SQLITE_OK
                 if action == sqlite3.SQLITE_READ and first in names and database in {"main", None}:
                     return sqlite3.SQLITE_OK
-                if action == sqlite3.SQLITE_FUNCTION and second and second.lower() in SQL_FUNCTIONS:
-                    return sqlite3.SQLITE_OK
+                if action == sqlite3.SQLITE_FUNCTION and second:
+                    name = second.lower()
+                    if name in SQL_FUNCTIONS:
+                        return sqlite3.SQLITE_OK
+                    if SQL_NAME.fullmatch(name):
+                        unsupported_function = name
                 return sqlite3.SQLITE_DENY
 
             conn.set_authorizer(authorize)
@@ -523,6 +529,11 @@ class Knowledge:
         except (sqlite3.Error, OverflowError, ValueError) as error:
             if isinstance(error, KnowledgeError):
                 raise
+            if unsupported_function:
+                raise KnowledgeError(f"SQL function {unsupported_function} is unavailable. Use a supported SQLite "
+                                     "aggregate or return the grouped values as separate rows.") from None
+            if getattr(error, "sqlite_errorcode", None) == sqlite3.SQLITE_INTERRUPT:
+                raise KnowledgeError("SQL exceeded its execution time. Filter or aggregate the input before comparing rows.") from None
             raise KnowledgeError("SQL was rejected or could not finish within its limits. Check the table, columns and SQL.") from None
         finally:
             conn.close()
