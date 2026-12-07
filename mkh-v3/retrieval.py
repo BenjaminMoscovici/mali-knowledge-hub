@@ -97,6 +97,8 @@ class SearchIndex:
 
     def add(self, kind, source, payload, heading, body):
         words = tokens(heading) * 2 + tokens(body)
+        # Keep original searchable terms and add joined alternatives from PDF/OCR word breaks.
+        words.extend(normalize(a + b) for a, b in re.findall(r"([^\W\d_]{2,})[-‐‑\u00ad]\s+([^\W\d_]{2,})", body))
         text = heading + "\n" + body
         self.entries.append({"kind": kind, "source": source, "payload": payload, "counts": Counter(words),
                              "length": len(words), "text": text[:4500]})

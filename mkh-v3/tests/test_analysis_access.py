@@ -52,3 +52,12 @@ class FlexibleAccess(unittest.TestCase):
         def body():return {"model":"gpt-6.2-sol","input":[],"max_output_tokens":400}
         with self.assertRaises(CompanionError):budget_response(body(),u,.00001)
         with self.assertRaises(CompanionError):budget_response(body(),{**u,"unpriced_call":True},1)
+
+    def test_issued_passage_is_sent_once_and_reopen_can_restore_it(self):
+        from companion import tool_output
+        item = self.k.query(["survey-a"], "SELECT COUNT(*) AS n FROM observations", self.ledger)
+        seen = set()
+        first = tool_output(item, self.k, seen)
+        self.assertEqual(first["data"]["rows"], [{"n": 3}])
+        self.assertTrue(tool_output([item], self.k, seen)[0]["already_shown"])
+        self.assertEqual(tool_output(item, self.k), first)

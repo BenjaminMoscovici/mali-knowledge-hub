@@ -45,7 +45,7 @@ Use present_data when a chart, data table or geographic map forms part of the de
 the substantive requested work in the answer as well. Empirical descriptions of source coverage
 must match the inspected releases. Respect source licence and geographic and temporal grain.
 
-Use list_sections to navigate an edition by physical page or beyond search hits. Use calculate_results for arithmetic across verified aggregates, checking the units and native grain first. Reuse earlier lookups and issue independent calls together.
+Use list_sections for an outline when needed. Use read_page to read evidence from a known physical page in one operation. Use calculate_results for arithmetic across verified aggregates, checking the units and native grain first. Answer as soon as the requested findings each have sufficient cited evidence. Seek additional passages only for a specific unresolved claim. Reuse earlier lookups and issue independent calls together.
 For inventories or coverage questions, consult the current registry with an empty discovery query.
 Use catalogue_total for the overall count, matching_total for a filtered count and next_offset to
 continue. Distinguish sources available to the Hub from evidence actually used in a particular answer.
@@ -146,6 +146,11 @@ TOOL_SPECS = {
         "Read complete prior evidence for this assignment, including original passage or result rows and locator.",
         {"evidence_id": TEXT},
     ),
+    "read_page": (
+        "Read issued evidence from a known physical PDF page in one lookup. Offset is the section index within that page; "
+        "use next_offset to continue. Only published text is returned. A source containing selected extracts may cover part of a page.",
+        {"source_id": TEXT, "page": INTEGER, "offset": INTEGER},
+    ),
     "list_sections": (
         "Browse every published text section in source order. Offset starts at zero; use next_offset. "
         "Set page to a physical PDF page or null for all pages. Open exact locators with read_passage.",
@@ -211,6 +216,7 @@ TOOLS = [
 ]
 ACTIVITIES = {
     "reopen_evidence": "Reopening verified evidence",
+    "read_page": "Reading a cited page",
     "list_sections": "Browsing published document sections", "calculate_results": "Calculating across verified results",
     "compare_sources": "Checking whether sources can be compared",
     "discover_sources": "Finding approved sources",
@@ -279,11 +285,27 @@ def unverified_numeric_quotes(answer, ledger):
     return mismatches
 
 
-def tool_output(result, knowledge):
+def tool_output(result, knowledge, seen=None):
+    """Deduplicate identical issued evidence within the append-only provider conversation."""
     if isinstance(result, list):
-        return [tool_output(item, knowledge) for item in result]
-    if isinstance(result, dict) and result.get("origin") == "canon" and "data" in result:
-        return model_evidence(result, knowledge)
+        return [tool_output(item, knowledge, seen) for item in result]
+    if not isinstance(result, dict):
+        return result
+    key = result.get("id")
+    if isinstance(key, str) and EVIDENCE_REF.fullmatch("[[" + key + "]]") and "data" in result:
+        if seen is not None:
+            if key in seen:
+                return {"id": key, "already_shown": True, "locator": result.get("locator")}
+            seen.add(key)
+        return model_evidence(result, knowledge) if result.get("origin") == "canon" else result
+    # Only descend into known envelopes. Source rows can contain arbitrary field names.
+    if "evidence" in result and "matching_sections" in result:
+        return {**result, "evidence": tool_output(result["evidence"], knowledge, seen)}
+    if "pairs" in result and "sources" in result:
+        return {**result, "sources": [
+            {**source, "ranked_evidence": tool_output(source["ranked_evidence"], knowledge, seen)}
+            if "ranked_evidence" in source else source for source in result["sources"]
+        ]}
     return result
 
 
@@ -480,6 +502,15 @@ class Companion:
             ledger.new_evidence.add(item["id"])
             ledger.recalled_web |= item["origin"] == "public_web"
             return item
+        if name == "read_page":
+            page = k.list_sections(**arguments)
+            key = page["source_id"]
+            ledger.consulted[key] = k.stamps[key]
+            sections = page.pop("sections")
+            page["evidence"] = [k.read_passage(key, section["locator"], 0, ledger) for section in sections[:5]]
+            end = arguments["offset"] + len(page["evidence"])
+            page["next_offset"] = end if end < page["matching_sections"] else None
+            return page
         if name == "list_sections":
             result = k.list_sections(**arguments)
             key = result["source_id"]
@@ -548,10 +579,12 @@ class Companion:
 
         search_cache = {}
         completed_lookups = {}
+        shown_evidence = set()
         tool_failures = []
         trace = []
         reviewed_ids = ()
         iterative_limit_reached = False
+        native_limit = options["tools"] * 2
         signature_repairs = 0
         web_used = inherited_web
         try:
@@ -561,7 +594,7 @@ class Companion:
                     if remaining_tokens < 256:
                         raise CompanionError("The assignment reached the preview's model budget.")
                     final_step = (
-                        step == options["steps"] or usage["tool_calls"] >= options["tools"]
+                        step == options["steps"] or usage["tool_calls"] >= native_limit
                         or remaining_tokens <= options["tokens"] or usage["input_tokens"] >= 90000
                     )
                     if final_step and not iterative_limit_reached:
@@ -572,7 +605,7 @@ class Companion:
                         )})
                     yield {"type": "activity", "text": "Reviewing the evidence" if trace else "Reading your request", "clear_draft": True}
                     async for event in self._provider_request(
-                        model, options, items, [] if final_step else tools, remaining_tokens, usage, ceiling,
+                        model, options, items, tools, remaining_tokens, usage, ceiling, final_step,
                     ):
                         if event["type"] == "provider_response":
                             document = event["response"]
@@ -608,12 +641,12 @@ class Companion:
                             raise CompanionError("The assignment used its research budget before producing a supported answer.")
                         yield {"type": "activity", "text": "Preparing source lookups", "clear_draft": True}
                         items.extend(output)
-                        for call in calls:
+                        for position, call in enumerate(calls):
                             name = call.get("name", "")
                             arguments = {}
                             repeated = None
-                            if usage["tool_calls"] >= options["tools"]:
-                                result = {"error": "Tool budget exhausted."}
+                            if position >= 6 or usage["tool_calls"] >= native_limit:
+                                result = {"error": "Native lookup limit reached. Use the completed results or narrow the remaining lookup."}
                             else:
                                 usage["tool_calls"] += 1
                                 try:
@@ -636,7 +669,7 @@ class Companion:
                             trace.append(step)
                             yield {"type": "activity", "text": "Reviewing research results", "step": step}
                             items.append({"type": "function_call_output", "call_id": call["call_id"],
-                                          "output": json.dumps({"same_result_as_call": repeated} if repeated else tool_output(result, self.knowledge), ensure_ascii=False, separators=(",", ":"), allow_nan=False)})
+                                          "output": json.dumps({"same_result_as_call": repeated} if repeated else tool_output(result, self.knowledge, None if name == "reopen_evidence" else shown_evidence), ensure_ascii=False, separators=(",", ":"), allow_nan=False)})
                         gathered = [v for key, v in ledger.items.items() if key in ledger.new_evidence]
                         ids = tuple(evidence_sources(gathered))
                         if len(ids) >= 2 and ids != reviewed_ids:
@@ -718,7 +751,7 @@ class Companion:
             return
         raise CompanionError("The assignment ended before a supported answer was available.")
 
-    async def _provider_request(self, model, options, items, tools, remaining_tokens, usage, ceiling):
+    async def _provider_request(self, model, options, items, tools, remaining_tokens, usage, ceiling, final_step=False):
         body = {
             "model": model, "service_tier": "default", "input": items, "store": False, "stream": True,
             "instructions": POLICY + "\nCurrent assignment date (UTC): " + datetime.now(timezone.utc).date().isoformat() + ("\nExternal web research is enabled." if self.web_enabled
@@ -729,6 +762,8 @@ class Companion:
         }
         if tools:
             body.update(tools=tools, parallel_tool_calls=True)
+            if final_step:
+                body["tool_choice"] = "none"
         budget_response(body, usage, ceiling)
         usage["unpriced_call"] = True
         try:

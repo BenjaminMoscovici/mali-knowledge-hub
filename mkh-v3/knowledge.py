@@ -285,7 +285,8 @@ class Knowledge:
     def operations(source):
         operations = ["inspect_source"]
         if source.get("passages"):
-            operations.extend(["search_documents", "list_sections", "read_passage"])
+            operations.extend(["search_documents", "list_sections", "read_passage"]
+                              + (["read_page"] if any(p.get("page") for p in source["passages"]) else []))
         if "records" in source or "table_snapshot" in source:
             operations.append("query_data")
         if source.get("search_fields"):
@@ -306,6 +307,8 @@ class Knowledge:
         page = p.get("page")
         url = source["url"] if not page else f"{source['url'].split('#')[0]}#page={page}"
         data = {"text": text, "page": page, "offset": start, "period": p.get("period", source["period"])}
+        if start + len(text) < len(p["text"]):
+            data["next_offset"] = start + len(text)
         if "path" in p:
             data.update({k:p[k] for k in ("path","method","previous_locator","next_locator") if k in p})
             if p.get("anchor"):
