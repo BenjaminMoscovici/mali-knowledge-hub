@@ -50,7 +50,10 @@ Use list_sections for an outline when needed. Use read_page to read evidence fro
 request and the facts that trigger different requirements into distinct issues. Use search_issues
 to run separate queries for those issues, and verify promising leads in their source. Look for
 qualifiers, exceptions, implementation or enforcement when they affect the requested conclusion.
-A shortlist or a lookup limit cannot establish absence. Identify unresolved issues in the answer. Reuse earlier lookups and issue independent calls together.
+A shortlist or a lookup limit cannot establish absence. Identify unresolved issues in the answer.
+Once each material issue is supported or its evidence gap is explicitly established, synthesize.
+Use focused searches before paging through an edition. Batch independent lookups and avoid
+reopening passages or datasets whose returned evidence already supports the finding.
 For inventories or coverage questions, consult the current registry with an empty discovery query.
 Use catalogue_total for the overall count, matching_total for a filtered count and next_offset to
 continue. Distinguish sources available to the Hub from evidence actually used in a particular answer.
@@ -280,9 +283,9 @@ ACTIVITIES = {
 }
 MODES = {
     "fast": {"default_model": "gpt-6.1-terra", "effort": "low", "steps": 8,
-             "tools": 8, "tokens": 1850, "total_tokens": 5000, "seconds": 55},
+             "tools": 8, "tokens": 1850, "total_tokens": 5000, "seconds": 55, "synthesis_seconds": 18},
     "deep": {"default_model": "gpt-6.2-sol", "effort": "medium", "steps": 11,
-             "tools": 12, "tokens": 3600, "total_tokens": 10500, "seconds": 110},
+             "tools": 12, "tokens": 3600, "total_tokens": 10500, "seconds": 110, "synthesis_seconds": 35},
 }
 # USD per million tokens at the standard short-context rounded catalogue rates.
 RATES = {"gpt-6.1-terra": (1, .05, 5), "gpt-6.2-sol": (2, 0.10, 10), "gpt-6.2-astra": (8, 0.40, 40)}
@@ -371,6 +374,17 @@ def issue_preview(hit, knowledge):
     return visible
 
 
+def review_evidence(item):
+    result = {key: item[key] for key in ("id", "title", "locator")}
+    data = item["data"]
+    if "text" in data:
+        result.update(text=data["text"][:1400], text_is_preview=len(data["text"]) > 1400)
+    if "rows" in data:
+        result.update(rows=data["rows"][:6], rows_are_preview=len(data["rows"]) > 6 or bool(data.get("truncated")),
+                      input_releases=data.get("input_releases", []), sql=data.get("sql"))
+    return result
+
+
 def evidence_ids(value):
     if isinstance(value, list):
         for item in value:
@@ -432,6 +446,10 @@ def turn_cost_limit(mode):
     return value
 
 
+class ModelAllowanceReached(CompanionError):
+    """An additional request would consume more than the remaining allowance."""
+
+
 def model_cost(model, usage):
     rates = RATES.get(model)
     if not rates:
@@ -440,7 +458,7 @@ def model_cost(model, usage):
         return None
     fresh = max(0, usage["input_tokens"] - usage["cached_tokens"]) + .25 * usage.get("cache_write_tokens", 0)
     return (fresh * rates[0] + usage["cached_tokens"] * rates[1] + usage["output_tokens"] * rates[2]
-            + usage.get("embedding_tokens", 0) * SemanticSearch.RATE_PER_MILLION) / 1_000_000
+            + usage.get("embedding_tokens", 0) * SemanticSearch.RATE_PER_MILLION) / 1_000_000 + usage.get("unsettled_max_usd", 0)
 
 
 def budget_response(body, usage, ceiling):
@@ -455,12 +473,13 @@ def budget_response(body, usage, ceiling):
     available = (ceiling - spent) * 1_000_000 - max_input * input_rate * 1.25
     max_output = min(body["max_output_tokens"], math.floor(available / output_rate))
     if max_output < 256:
-        raise CompanionError("The per-assignment model cost allowance was reached.")
+        raise ModelAllowanceReached("The per-assignment model cost allowance was reached.")
     body["max_output_tokens"] = max_output
+    return (max_input * input_rate * 1.25 + max_output * output_rate) / 1_000_000
 
 
-def bounded_finish(items):
-    """Start a small stateless synthesis request from the issued evidence."""
+def bounded_finish(items, limit=28000):
+    """Start a stateless synthesis request from the issued evidence and release metadata."""
     def collect(value):
         if isinstance(value, list):
             for row in value:
@@ -479,45 +498,52 @@ def bounded_finish(items):
     evidence = {}
     issue_hits = {}
     source_coverage = {}
+    review_context = []
     researching = False
     for item in items:
         if item.get("type") == "function_call_output":
             researching = True
             response = json.loads(item["output"])
             if isinstance(response, dict):
-                if response.get("document_coverage") and response.get("id"):
-                    source_coverage[response["id"]] = response["document_coverage"]
+                if response.get("id") and response.get("type"):
+                    fields = ("title", "period", "geography", "limitations", "document_coverage", "columns")
+                    source_coverage[response["id"]] = {key: response[key] for key in fields if key in response}
                 for issue in response.get("issues", []):
                     issue_hits.setdefault(issue["query"], {}).update((key, None) for key in evidence_ids(issue["hits"]))
             for record in collect(response):
                 key = record["id"]
                 if key not in evidence or len(packet(record)) > len(packet(evidence[key])):
                     evidence[key] = record
+        elif item.get("role") == "user" and researching:
+            if item["content"].startswith(("Coverage review found", "Published source metadata", "The application has no")):
+                review_context.append(item["content"])
         elif not researching and item.get("role") in {"user", "assistant"}:
             context.append(item)
     # Share the text budget across independent issues before filling with other hits.
     priority = dict.fromkeys(key for group in zip_longest(*(ids for ids in issue_hits.values()))
                              for key in group if key in evidence)
-    remaining = 28000
+    remaining = limit
     selected = []
     for key in dict.fromkeys([*priority, *evidence]):
         item = evidence[key]
         data = item["data"]
         if isinstance(data, dict) and isinstance(data.get("text"), str):
-            data = {field: data[field] for field in ("page", "text") if field in data}
-            if len(data["text"]) > 780:
-                data.update(text=data["text"][:780], text_is_preview=True)
+            data = {field: data[field] for field in ("page", "offset", "period", "text") if field in data}
+            if len(data["text"]) > 1120:
+                data.update(text=data["text"][:1120], text_is_preview=True)
             item = {field: item[field] for field in ("id", "source_id", "locator", "kind") if field in item}
             item["data"] = data
         size = len(packet(item).encode())
         if size <= remaining:
             selected.append(item)
             remaining -= size
-    return [*context, {"role": "user", "content": "The research allowance is nearly used. "
-                      "Use the issued evidence to answer the original assignment. Cite issued IDs and name each "
-                      "unverified issue. These passages are the available findings from this research run; the "
-                      "catalogue coverage describes what was available for searching. "
-                      + packet({"source_coverage": source_coverage, "evidence": selected})}]
+    kept = {item["id"] for item in selected}
+    return [*context, {"role": "user", "content": "Synthesize the original assignment now from the issued evidence. "
+                      "Cite issued IDs and name each material issue still unverified. These results are the findings "
+                      "from this research run; catalogue coverage describes the scope available for searching. "
+                      + packet({"sources": source_coverage, "issue_evidence_ids": {q: [key for key in ids if key in kept]
+                                                                                  for q, ids in issue_hits.items()},
+                                "recent_reviews": review_context[-2:], "evidence": selected})}]
 
 
 class Companion:
@@ -747,11 +773,16 @@ class Companion:
         ceiling = turn_cost_limit(mode)
         if max_model_usd is not None:
             ceiling = min(ceiling, max_model_usd)
-        # The semantic index and query embeddings share the assignment's allowance.
+        deadline = started + options["seconds"]
+        research_deadline = deadline - options["synthesis_seconds"]
+        input_rate, _, output_rate = RATES.get(model, (0, 0, 0))
+        synthesis_reserve = min(ceiling * .36, (20000 * input_rate * 1.25 + options["tokens"] * output_rate) / 1_000_000)
+        research_ceiling = ceiling - synthesis_reserve
+        # The semantic index and query embeddings share the research allowance.
         def embedding_allowed(texts):
             maximum = sum(len(t.encode()) + 16 for t in texts) * SemanticSearch.RATE_PER_MILLION / 1_000_000
             spent = model_cost(model, usage)
-            return spent is not None and spent + maximum <= ceiling
+            return spent is not None and spent + maximum <= research_ceiling
 
         search_cache = {}
         coverage = None
@@ -769,14 +800,14 @@ class Companion:
         signature_repairs = 0
         web_used = inherited_web
         try:
-            async with asyncio.timeout(options["seconds"]):
+            async with asyncio.timeout_at(deadline):
                 for step in range(options["steps"] + 1):
                     remaining_tokens = options["total_tokens"] - usage["output_tokens"]
                     if remaining_tokens < 256:
                         raise CompanionError("The assignment reached the preview's model budget.")
                     hard_limit = (
                         step + reviews >= options["steps"] or usage["tool_calls"] >= native_limit
-                        or remaining_tokens <= options["tokens"] or usage["input_tokens"] >= 90000
+                        or remaining_tokens <= options["tokens"] or time.monotonic() >= research_deadline
                     )
                     final_step = hard_limit or (repair_step is not None and step > repair_step)
                     if hard_limit and not iterative_limit_reached:
@@ -785,19 +816,51 @@ class Companion:
                             "The tool budget has ended. Complete the supported portion with evidence, "
                             "explain any limitation, and do not imply omitted work succeeded."
                         )})
-                    yield {"type": "activity", "text": "Reviewing the evidence" if trace else "Reading your request", "clear_draft": True}
-                    async for event in self._provider_request(
-                        model, options, items, tools, remaining_tokens, usage, ceiling, final_step,
-                    ):
-                        if event["type"] == "provider_response":
-                            document = event["response"]
-                            iterative_limit_reached |= event.get("budget_limited", False)
-                            final_step |= event.get("budget_limited", False)
+                    document = None
+                    # Research can consume only its own time and money. A cancelled
+                    # request retains its worst-case charge before synthesis can run.
+                    for finishing in ((True,) if final_step else (False, True)):
+                        if finishing and not final_step:
+                            iterative_limit_reached = True
+                            final_step = True
+                        time_limit = deadline if finishing else research_deadline
+                        model_ceiling = ceiling if finishing else research_ceiling
+                        request_items = items
+                        request_tools = tools
+                        spent = model_cost(model, usage)
+                        if finishing and trace and not web_used and spent is not None:
+                            # Leave room for instructions, the assignment and output.
+                            input_bytes = (ceiling - spent - min(options["tokens"], remaining_tokens) * output_rate / 1e6) * 1e6 / (input_rate * 1.25)
+                            request_items = bounded_finish(items, limit=int(max(2500, min(28000, input_bytes - 10500))))
+                            request_tools = []
+                        if finishing:
+                            yield {"type": "activity", "text": "Writing from verified evidence", "clear_draft": True}
                         else:
-                            if event["type"] == "draft":
-                                event["basis"] = dict(ledger.consulted)
-                            yield event
-                    self._record_usage(model, usage, document)
+                            yield {"type": "activity", "text": "Reviewing the evidence" if trace else "Reading your request", "clear_draft": True}
+                        try:
+                            async with asyncio.timeout_at(time_limit):
+                                async for event in self._provider_request(
+                                    model, options, request_items, request_tools, remaining_tokens, usage, model_ceiling,
+                                    finishing,
+                                ):
+                                    if event["type"] == "provider_response":
+                                        document = event["response"]
+                                    else:
+                                        if event["type"] == "draft":
+                                            event["basis"] = dict(ledger.consulted)
+                                        yield event
+                        except TimeoutError:
+                            if finishing:
+                                raise
+                            pending = usage.pop("pending_max_usd", 0)
+                            usage["unsettled_max_usd"] = usage.get("unsettled_max_usd", 0) + pending
+                            usage["unpriced_call"] = False
+                        except ModelAllowanceReached:
+                            if finishing:
+                                raise
+                        if document is not None:
+                            break
+                    self._record_usage(model, usage, document, stage="synthesis" if final_step else "research")
                     output = document.get("output") or []
                     calls = [part for part in output if part.get("type") == "function_call"]
                     if any(part.get("type") == "web_search_call" for part in output):
@@ -821,9 +884,9 @@ class Companion:
                                 if key in completed_lookups:
                                     result, repeated = completed_lookups[key]
                                     usage["reused_tools"] += 1
-                                elif usage["tool_calls"] >= native_limit:
+                                elif usage["tool_calls"] >= native_limit or time.monotonic() >= research_deadline:
                                     dropped_lookups += 1
-                                    raise KnowledgeError("Native lookup limit reached. This lookup was skipped.")
+                                    raise KnowledgeError("The research allowance ended before this lookup could run.")
                                 else:
                                     usage["tool_calls"] += 1
                                     labels = [ACTIVITIES.get(name, "Checking a research capability"),
@@ -922,10 +985,7 @@ class Companion:
                                 "recent_assignment_context": [m["content"][-1200:] for m in history[-5:] if m.get("role") == "user"],
                                 "latest_request": prompt, "constraints": requirements,
                                 "draft": answer[:10000], "lookups": trace,
-                                "evidence": [{"id": e["id"], "source": e["title"], "locator": e["locator"],
-                                              "text": e["data"].get("text", "")[:1400],
-                                              "text_is_preview": len(e["data"].get("text", "")) > 1400}
-                                             for e in evidence[:10]],
+                                "evidence": [review_evidence(e) for e in evidence[:10]],
                             }
                             review_items = [{"role": "user", "content": json_text(review_input)}]
                             previous_coverage = coverage
@@ -935,11 +995,12 @@ class Companion:
                                         model, options, review_items, [], available, usage, ceiling, coverage_review=True
                                     ):
                                         if event["type"] == "provider_response":
-                                            self._record_usage(model, usage, event["response"])
+                                            self._record_usage(model, usage, event["response"], stage="coverage")
                                             coverage = coverage_gaps(event["response"])
                             except (TimeoutError, CompanionError):
                                 coverage = previous_coverage
-                            if coverage and not final_step and reviews == 1 and not usage.get("unpriced_call"):
+                            if (coverage and not final_step and reviews == 1 and not usage.get("unpriced_call")
+                                    and time.monotonic() < research_deadline):
                                 repair_step = step + 1
                                 items.extend(output)
                                 items.append({"role": "user", "content": "Coverage review found these gaps. "
@@ -1003,21 +1064,13 @@ class Companion:
             body.update(instructions=COVERAGE_POLICY, text={"format": COVERAGE_FORMAT}, stream=False,
                         reasoning={"effort": "low"}, max_output_tokens=min(1000, remaining_tokens))
             body.pop("include")
+        if final_step and not coverage_review:
+            body.pop("include", None)
         if tools:
             body.update(tools=tools, parallel_tool_calls=True)
             if final_step:
                 body["tool_choice"] = "none"
-        budget_limited = False
-        try:
-            budget_response(body, usage, ceiling)
-        except CompanionError:
-            if coverage_review or not tools or model_cost(model, usage) is None:
-                raise
-            body["input"] = bounded_finish(items)
-            for key in ("tools", "parallel_tool_calls", "tool_choice", "include"):
-                body.pop(key, None)
-            budget_response(body, usage, ceiling)
-            budget_limited = True
+        usage["pending_max_usd"] = budget_response(body, usage, ceiling)
         usage["unpriced_call"] = True
         try:
             async with self.client.stream(
@@ -1036,7 +1089,7 @@ class Companion:
                     response.raise_for_status()
                 if "application/json" in response.headers.get("content-type", ""):
                     await response.aread()
-                    yield {"type": "provider_response", "response": response.json(), "budget_limited": budget_limited}
+                    yield {"type": "provider_response", "response": response.json() }
                     return
                 raw = ""
                 last_text = ""
@@ -1067,7 +1120,7 @@ class Companion:
                         draft = answer_prefix(raw)
                         if draft and draft != last_text:
                             yield {"type": "draft", "text": draft}
-                        yield {"type": "provider_response", "response": event["response"], "budget_limited": budget_limited}
+                        yield {"type": "provider_response", "response": event["response"] }
                         return
                     elif kind in {"error", "response.failed"}:
                         break
@@ -1078,7 +1131,8 @@ class Companion:
             raise CompanionError("The model request failed. Your last completed turn is still available.") from None
 
     @staticmethod
-    def _record_usage(model, usage, document):
+    def _record_usage(model, usage, document, *, stage):
+        usage.pop("pending_max_usd", None)
         counts = document.get("usage") or {}
         details = counts.get("input_tokens_details") or {}
         returned_model = document.get("model", model)
@@ -1087,7 +1141,7 @@ class Companion:
                                   or document.get("service_tier") not in (None, "default", "standard"))
         writes = details.get("cache_write_tokens", 0)
         usage["cache_write_tokens"] = usage.get("cache_write_tokens", 0) + writes
-        usage["provider_calls"].append({"model": document.get("model", model),
+        usage["provider_calls"].append({"model": document.get("model", model), "stage": stage,
             "input": counts.get("input_tokens"), "cached": details.get("cached_tokens", 0),
             "cache_write": writes, "output": counts.get("output_tokens"),
             "tools": [item.get("name") for item in document.get("output", []) if item.get("type") == "function_call"]})
@@ -1141,6 +1195,6 @@ class Companion:
     @staticmethod
     def _usage(model, usage, start, web_used):
         amount = model_cost(model, usage)
-        estimate = round(amount, 6) if amount is not None and not web_used else None
+        estimate = round(amount, 6) if amount is not None and not web_used and not usage.get("unsettled_max_usd") else None
         return {**usage, "model": model, "seconds": round(time.monotonic() - start, 2),
                 "estimated_model_usd": estimate}

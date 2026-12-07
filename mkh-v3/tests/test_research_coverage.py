@@ -61,6 +61,14 @@ class ResearchCoverage(unittest.IsolatedAsyncioTestCase):
                 audit = json.loads(inputs[0]["content"])
                 self.assertEqual(audit["latest_request"], prompt)
                 output = message({"gaps":[] if "Exclude startup pressure" in audit["draft"] else ["Check startup pressure exclusions."]})
+            elif not body.get("tools") and inputs[-1]["content"].startswith("Synthesize the original assignment"):
+                packet = json.loads(inputs[-1]["content"].split("available for searching. ", 1)[1])
+                by_text = {x["data"]["text"]: x["id"] for x in packet["evidence"]}
+                answer = "Install guards. [[" + by_text["Guard screens before pumping."] + "]]"
+                exclusion = by_text.get("The tolerance test excludes pressure readings during startup.")
+                if exclusion:
+                    answer += " Exclude startup pressure. [[" + exclusion + "]]"
+                output = message({"answer": answer, "requirement_changes": []})
             else:
                 found = [i for i in inputs if i.get("type") == "function_call_output"]
                 if not found:
@@ -79,3 +87,36 @@ class ResearchCoverage(unittest.IsolatedAsyncioTestCase):
             options = {"tools": 2, "steps": 2 if blocked else 9}
             with patch.dict(MODES["deep"], options):
                 return [event async for event in c.research(prompt, "deep", [], [], max_model_usd=1)]
+
+    async def test_cancelled_research_keeps_evidence_and_reserves_the_unbilled_call(self):
+        import asyncio
+        bodies = []
+
+        async def provider(request):
+            body = json.loads(request.content)
+            bodies.append(body)
+            if len(bodies) == 1:
+                output = [{"type": "function_call", "name": "search_issues", "call_id": "initial",
+                           "arguments": json.dumps({"queries": ["guard screens"], "source_id": None,
+                                                    "kind": "passage", "offset": 0})}]
+            elif len(bodies) == 2:
+                await asyncio.sleep(10)
+                self.fail("The research request ran past the reserved synthesis window.")
+            else:
+                self.assertNotIn("tools", body)
+                evidence = json.loads(body["input"][-1]["content"].split("available for searching. ", 1)[1])["evidence"]
+                output = [{"type": "message", "content": [{"type": "output_text",
+                           "text": "Install guards. [[" + evidence[0]["id"] + "]]"}]}]
+            return httpx.Response(200, json={"status": "completed", "output": output,
+                                             "usage": {"input_tokens": 500, "output_tokens": 25}})
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(provider)) as client:
+            c = Companion(self.k, client, "offline")
+            with patch.dict(MODES["deep"], {"seconds": .55, "synthesis_seconds": .35}):
+                answer = [e async for e in c.research("Summarize startup evidence.", "deep", [], [],
+                                                     max_model_usd=.19)][-1]
+        self.assertEqual(len(bodies), 3)
+        self.assertIn("Install guards", answer["text"])
+        self.assertGreater(answer["usage"]["unsettled_max_usd"], 0)
+        self.assertIsNone(answer["usage"]["estimated_model_usd"])
+        self.assertEqual([x["stage"] for x in answer["usage"]["provider_calls"]], ["research", "synthesis"])
