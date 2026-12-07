@@ -16,6 +16,7 @@ from knowledge import EVIDENCE_REF, Evidence, KnowledgeError, json_text
 from research_plan import (COVERAGE_FIELDS, PLAN_CONTEXT, PLAN_FORMAT, PLAN_POLICY,
                            missing_coverage, prepare_issues, read_plan, structure)
 from retrieval import LocalSemanticSearch, SemanticSearch, matching_excerpt
+from source_coverage import manifest_coverage
 
 POLICY = """You are the Mali Knowledge Hub AI Companion. Use the user's language. Help with
 ordinary conversation, drafting and translation without needless tools. For material
@@ -192,6 +193,12 @@ TOOL_SPECS = {
         "Read the publisher, release, definitions, scope, limitations and table schema or series for a source ID.",
         {"source_id": TEXT},
     ),
+    "read_source_coverage": (
+        "Check whether a published edition is complete, partial or metadata-only. Inspect original checksum, "
+        "rights, available component tables and uncovered contents before making a claim about completeness. "
+        "Start at offset 0 and use next_offset to list further component tables.",
+        {"source_id": TEXT, "offset": INTEGER},
+    ),
     "search_issues": (
         "Run up to four independent issue searches in one call. Search one requested aspect per query. "
         "Use kind passage, record or source. Optionally scope to a published source ID. "
@@ -234,6 +241,11 @@ TOOL_SPECS = {
         "You can return grouped text with group_concat or calculate and list matching records in separate calls. "
         "Returns an evidence ID, SQL, result rows and input releases. Include id in row results for individual locators.",
         {"source_ids": {"type": "array", "items": TEXT, "minItems": 1, "maxItems": 1}, "sql": TEXT},
+    ),
+    "query_component": (
+        "Run read-only SQLite on one original edition table listed in source coverage. Use its exact table and "
+        "column names. Include id in row results for original locators. This tool cites the original component.",
+        {"source_id": TEXT, "table": TEXT, "sql": TEXT},
     ),
     "recall_work": (
         "Find previous work, instructions, evidence IDs and deliverables within this same assignment. "
@@ -278,11 +290,13 @@ TOOLS = [
                     "additionalProperties": False}}
     for name, (desc, fields) in TOOL_SPECS.items()
 ]
-PLAN_FIRST_TOOLS = {"query_data", "calculate_results", "query_result", "link_records", "read_passage",
+PLAN_FIRST_TOOLS = {"query_data", "query_component", "read_source_coverage", "calculate_results", "query_result", "link_records", "read_passage",
                     "read_page", "reopen_evidence", "read_definition", "search_issues", "fetch_live",
                     "resolve_geography", "present_data"}
 
 ACTIVITIES = {
+    "read_source_coverage": "Checking edition coverage",
+    "query_component": "Calculating from a published component",
     "reopen_evidence": "Reopening verified evidence",
     "search_issues": "Searching distinct research issues",
     "read_page": "Reading a cited page",
@@ -314,7 +328,7 @@ ENDPOINT = "https://api.openai.com/v1/responses"
 def model_evidence(item, knowledge=None):
     data = item["data"]
     if item["kind"] == "calculation":
-        visible = {key: data[key] for key in ("rows", "truncated", "relationship") if key in data}
+        visible = {key: data[key] for key in ("rows", "truncated", "relationship", "edition_table") if key in data}
         visible["inputs"] = [r["source_id"] for r in data["input_releases"]]
         visible["sql"] = data.get("sql")
         if data.get("parent_results"):
@@ -693,9 +707,18 @@ class Companion:
                         {"id": item["id"], "locator": item["locator"], "data": item["data"]} for item in hits
                     ]
             return report
+        if name == "read_source_coverage":
+            key = arguments["source_id"]
+            source = k.source(key)
+            if arguments["offset"] < 0:
+                raise KnowledgeError("Provide a nonnegative component offset.")
+            ledger.consulted[key] = k.stamps[key]
+            return {"source_id": key, "release": source["release"], "url": source["url"],
+                    **manifest_coverage(source, detail=True, offset=arguments["offset"])}
         if name == "inspect_source":
             source = k.inspect(arguments["source_id"])
             ledger.consulted[source["id"]] = k.stamps[source["id"]]
+            source["coverage"] = manifest_coverage(k.source(source["id"]), detail=True, offset=0)
             if len(json_text(source.get("definitions", {}))) > 1800:
                 source["definitions"] = {key: v.get("label", key) if isinstance(v, dict) else key
                                          for key, v in source["definitions"].items()}
@@ -761,6 +784,8 @@ class Companion:
             return k.geography(arguments["name"], arguments["level"], ledger)
         if name == "query_data":
             return await asyncio.to_thread(k.query, arguments["source_ids"], arguments["sql"], ledger)
+        if name == "query_component":
+            return await asyncio.to_thread(k.query_component, **arguments, ledger=ledger)
         return await k.live(**arguments, ledger=ledger, client=self.client)
 
     def _search_issues(self, queries, source_id, kind, offset, ledger):

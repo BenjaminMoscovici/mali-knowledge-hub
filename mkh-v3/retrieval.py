@@ -63,6 +63,8 @@ class SearchIndex:
             for field, profile in (profiles or {}).get(source["id"], {}).items():
                 fields.append(field + " " + " ".join(map(str, profile["examples"])))
             snapshot = source.get("document_snapshot", {})
+            for part in source.get("edition_snapshot", {}).get("tables", []):
+                fields.extend((part["title"], " ".join(part["headers"].values())))
             fields.extend(snapshot.get("keywords", []))
             fields.extend(str(value) for value in snapshot.get("metadata", {}).values())
             self.add("source", source, None, labels, " ".join([

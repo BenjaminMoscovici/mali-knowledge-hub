@@ -14,6 +14,7 @@ from urllib.parse import quote, urlsplit
 import httpx
 
 from disk_tables import input_records, open_snapshot
+from source_coverage import load_edition, manifest_coverage
 from scope_review import validate_scope
 from retrieval import SearchIndex, normalize
 
@@ -21,7 +22,7 @@ CANON = Path(__file__).resolve().parent / "canon"
 SQL_NAME = re.compile(r"[a-z][a-z0-9_]{0,63}\Z")
 SOURCE_ID = re.compile(r"[a-z][a-z0-9-]{0,89}\Z")
 EVIDENCE_REF = re.compile(r"\[\[(E-[a-f0-9]{16})\]\]")
-SOURCE_TYPES = {"document", "dataset", "reference", "live"}
+SOURCE_TYPES = {"document", "dataset", "reference", "live", "metadata"}
 SQL_TYPES = {"TEXT", "INTEGER", "REAL"}
 SQL_FUNCTIONS = {
     "abs", "avg", "coalesce", "count", "date", "floor", "ifnull", "length", "like",
@@ -62,13 +63,13 @@ class Evidence:
         if item.get("origin") == "public_web":
             return self.web_enabled and https_url(item.get("url"))
         source = self.knowledge.sources.get(item.get("source_id"))
-        if not source or item.get("origin") != "canon" or item.get("release") != source["release"]:
+        if not source or item.get("origin") != "canon" or not self.knowledge.current_release(source["id"], item.get("release")):
             return False
         if item.get("fingerprint") and not self.knowledge.current_release(source["id"], item["fingerprint"]):
             return False
         for input_release in item.get("data", {}).get("input_releases", []):
             current = self.knowledge.sources.get(input_release["source_id"])
-            if (current is None or current["release"] != input_release["release"] or
+            if (current is None or not self.knowledge.current_release(current["id"], input_release["release"]) or
                     (input_release.get("fingerprint") and not self.knowledge.current_release(current["id"], input_release["fingerprint"]))):
                 return False
         return True
@@ -90,6 +91,8 @@ class Evidence:
         result = {"kind": kind, "title": title[:160], "label_field": label_field, "value_field": value_field,
                   "evidence_id": evidence_id}
         if kind == "map":
+            if item["data"].get("edition_table"):
+                raise KnowledgeError("Use a published display-boundary table for a map.")
             inputs = [self.knowledge.source(r["source_id"]) for r in item["data"].get("input_releases", [])]
             boundaries_used = [s for s in inputs if s.get("map_key")]
             if len(boundaries_used) != 1:
@@ -166,6 +169,8 @@ class Knowledge:
     def __init__(self, directory=CANON, *, releases=None):
         self.sources = {}
         self.table_files = {}
+        self.edition_tables = {}
+        self.directory = Path(directory)
         directory = Path(directory)
         if releases is None:
             releases = self.read_releases(directory)
@@ -177,6 +182,11 @@ class Knowledge:
                 raise ValueError(f"Invalid published source ID in {origin}")
             if not https_url(source["url"]) or source["type"] not in SOURCE_TYPES:
                 raise ValueError(f"Invalid published source metadata in {origin}")
+            if source["type"] == "metadata" and any(source.get(field) for field in
+                    ("table", "records", "passages", "document_snapshot", "edition_snapshot", "series")):
+                raise ValueError("A metadata-only edition cannot publish content")
+            if "edition_snapshot" in source:
+                self.edition_tables[origin] = load_edition(directory, source)
             if source["type"] in {"dataset", "reference"}:
                 self._validate_table(source, origin)
                 if "table_snapshot" in source:
@@ -227,6 +237,7 @@ class Knowledge:
     def current_release(self, source_id, version):
         source = self.sources.get(source_id)
         return bool(source and (version in (source["release"], self.stamps[source_id])
+                                or version in source.get("compatible_releases", [])
                                 or version in source.get("compatible_fingerprints", [])))
 
     @staticmethod
@@ -251,7 +262,8 @@ class Knowledge:
 
     @staticmethod
     def describes(source):
-        return {k: v for k, v in source.items() if k not in {"passages", "records", "adapter", "join_group", "geometries", "table_snapshot"}}
+        return {k: v for k, v in source.items() if k not in
+                {"passages", "records", "adapter", "join_group", "geometries", "table_snapshot", "edition_snapshot"}}
 
     def discover(self, query="", kind=None, limit=8, affinities=None):
         entries = self.index.find_sources(query, limit, kind, affinities)
@@ -279,11 +291,14 @@ class Knowledge:
         fields = ("id", "title", "type", "publisher", "period", "geography", "description", "table", "entity_keys")
         return {"catalogue_total": len(self.sources), "matching_total": len(matches), "offset": offset,
                 "next_offset": offset + len(page) if offset + len(page) < len(matches) else None,
-                "sources": [{**{k:s[k] for k in fields if k in s}, "operations":self.operations(s), **self.document_coverage(s)} for s in page]}
+                "sources": [{**{k:s[k] for k in fields if k in s}, "operations":self.operations(s),
+                             "coverage": manifest_coverage(s), **self.document_coverage(s)} for s in page]}
 
     @staticmethod
     def operations(source):
-        operations = ["inspect_source"]
+        operations = ["inspect_source", "read_source_coverage"]
+        if source.get("edition_snapshot", {}).get("tables"):
+            operations.append("query_component")
         if source.get("passages"):
             operations.extend(["search_documents", "list_sections", "read_passage"]
                               + (["read_page"] if any(p.get("page") for p in source["passages"]) else []))
@@ -379,6 +394,7 @@ class Knowledge:
     def inspect(self, source_id):
         source = self.source(source_id)
         detail = self.describes(source)
+        detail["coverage"] = manifest_coverage(source, detail=True)
         if source["type"] in {"dataset", "reference"}:
             snapshot = source.get("table_snapshot")
             detail["row_count"] = snapshot["row_count"] if snapshot else len(source["records"])
@@ -405,6 +421,15 @@ class Knowledge:
         if len(sources) > 1:
             raise KnowledgeError("Use link_records with a shared registered identifier to join releases.")
         return self._calculate(sources, sql, ledger, sources)
+
+    def query_component(self, source_id, table, sql, ledger):
+        source = self.source(source_id)
+        component = self.edition_tables.get(source_id, {}).get(table)
+        if not component:
+            raise KnowledgeError("Select a published edition table listed in source coverage.")
+        spec, uri = component
+        return self._calculate([{"table": table, "columns": spec["columns"]}], sql, ledger, [source],
+                               edition=(spec, uri))
 
     def link_records(self, left_id, right_id, entity, sql, ledger):
         left, right = self.source(left_id), self.source(right_id)
@@ -471,11 +496,11 @@ class Knowledge:
             sources.update((sid, self.source(sid)) for sid in ids)
         return self._calculate(tables, sql, ledger, list(sources.values()), parents=parents)
 
-    def _calculate(self, tables, sql, ledger, sources, parents=(), relation=None):
+    def _calculate(self, tables, sql, ledger, sources, parents=(), relation=None, edition=None):
         if not isinstance(sql, str) or not 1 <= len(sql) <= 4000:
             raise KnowledgeError("Provide a single SQL SELECT, up to 4,000 characters.")
 
-        uri = self.table_files.get(tables[0].get("id")) if len(tables) == 1 else None
+        uri = edition[1] if edition else self.table_files.get(tables[0].get("id")) if len(tables) == 1 else None
         conn = sqlite3.connect(uri, uri=True) if uri else sqlite3.connect(":memory:")
         try:
             names = {table["table"] for table in tables}
@@ -490,6 +515,9 @@ class Knowledge:
                     tuple(row.get(key) for key in columns) for row in source["records"]
                 ))
             conn.execute("PRAGMA query_only = ON")
+            if uri:
+                # Initialize the checked original schema before applying the output column limit.
+                conn.execute(f'SELECT 1 FROM "{tables[0]["table"]}" LIMIT 0')
             conn.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, 65536)
             conn.setlimit(sqlite3.SQLITE_LIMIT_COLUMN, 32)
             conn.setlimit(sqlite3.SQLITE_LIMIT_EXPR_DEPTH, 32)
@@ -555,6 +583,13 @@ class Knowledge:
                 input_locations.extend({"source_id": source["id"], "id": key, "locator": locator}
                                        for key, locator in locations)
         derivation = {"relationship": relation} if relation else {}
+        if edition:
+            spec, uri = edition
+            release = releases[0]
+            release.update(table=spec["name"], record_count=spec["row_count"], component_checksum=spec["sha256"])
+            input_locations = [{"source_id": release["source_id"], "id": key, "locator": loc}
+                               for key, loc in input_records(uri, spec["name"], row_ids)]
+            derivation["edition_table"] = spec["name"]
         if parents:
             provenance = [{key: parent[key] for key in ("id", "source_id", "release", "locator", "url", "kind", "data")}
                           for parent in parents]

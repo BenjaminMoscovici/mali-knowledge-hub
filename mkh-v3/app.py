@@ -17,7 +17,7 @@ from uuid import UUID, uuid4
 import httpx
 from starlette.applications import Starlette
 from starlette.requests import ClientDisconnect
-from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
+from starlette.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
@@ -25,6 +25,7 @@ from companion import Companion, CompanionError, MODES
 from scope_review import compare, evidence_sources
 from jobs import ResearchJobs
 from publication import Publications, extract, preview as source_preview, suggest
+from source_coverage import edition_original
 from knowledge import Evidence, Knowledge, KnowledgeError, SOURCE_ID, json_text
 from live_preview_check import requested as preview_check_requested, run as run_preview_check
 from state import (
@@ -179,6 +180,19 @@ async def geometry(request):
                               "compatible_fingerprints": src.get("compatible_fingerprints", [])})
     except KnowledgeError as failure:
         return error(str(failure), 404)
+
+
+async def original_file(request):
+    k = settings(request).knowledge
+    try:
+        source = k.source(request.path_params["source_id"])
+    except KnowledgeError as failure:
+        return error(str(failure), 404)
+    if "edition_snapshot" not in source:
+        return error("No original file is published for this edition.", 404)
+    original = source["edition_snapshot"]["original"]
+    return FileResponse(edition_original(k.directory, source), filename=original["filename"],
+                        media_type="application/octet-stream", headers={**ERROR_HEADERS, "X-Content-Type-Options": "nosniff"})
 
 
 async def memory(request):
@@ -698,6 +712,7 @@ def create_app(transport=None, directory=None):
         Route("/api/admin/sources", admin, methods=["GET","POST"]),
         Route("/api/memory", memory, methods=["GET", "POST"]),
         Route("/api/sources/{source_id}/geometry", geometry),
+        Route("/api/sources/{source_id}/original", original_file),
         Route("/auth/callback", auth_callback),
         Route("/api/auth/signout", signout, methods=["POST"]),
         Route("/api/auth/{operation}", auth, methods=["POST"]),

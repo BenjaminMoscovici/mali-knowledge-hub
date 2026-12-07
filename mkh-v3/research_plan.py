@@ -2,6 +2,7 @@
 import json
 
 from retrieval import matching_excerpt
+from source_coverage import manifest_coverage
 
 STRING = {"type": "string"}
 MAX_ISSUES = 8
@@ -44,6 +45,8 @@ PLAN_CONTEXT = """The research plan below identifies the material requirements a
 source leads for each. Check the original user request as well. The first research round is for
 answer-bearing operations. Execute any required calculation immediately using the supplied table
 and fields. Source metadata and schemas appear with the first occurrence of each source ID.
+Check edition coverage before claiming a complete search. Use query_component for original
+tables named in that coverage. Metadata-only entries are leads without queryable contents.
 You can count grouped labels, distinct keys and nulls in the same SQL as the result.
 Read decisive passages in the same round. Use available excerpts when sufficient. Reopen a
 passage by ID or search by issue if incomplete. Cite the issued calculation for dataset findings. A source
@@ -116,6 +119,10 @@ def prepare_issues(knowledge, issues, ledger):
                             for field, profile in knowledge.profiles[source["id"]].items()
                         }
                 metadata.update(knowledge.document_coverage(source))
+                summary = manifest_coverage(source)
+                metadata["coverage"] = summary
+                if key_tables := source.get("edition_snapshot", {}).get("tables"):
+                    metadata["edition_tables"] = [t["name"] for t in key_tables[:6]]
             leads.append(metadata)
             if kind == "dataset" or not source.get("passages"):
                 continue

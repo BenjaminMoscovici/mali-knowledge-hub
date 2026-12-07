@@ -222,7 +222,8 @@ async function showCatalogue() {
             drawerBody.scrollTop = position;
           });
         });
-        card.append(detail, el("p", "evidence-meta", [item.publisher, item.period].filter(Boolean).join(" · ")),
+        card.append(detail, el("p", "evidence-meta", [item.publisher, item.period,
+          coverageLabel(item.coverage)].filter(Boolean).join(" · ")),
           el("p", "source-description", item.description));
         results.append(card);
       }
@@ -232,6 +233,10 @@ async function showCatalogue() {
   }
   form.addEventListener("submit", (event) => { event.preventDefault(); load(); });
   await load();
+}
+
+function coverageLabel(coverage) {
+  return {complete: "Fully integrated", partial: "Partially integrated", metadata_only: "Metadata only"}[coverage?.status];
 }
 
 async function showSource(id, returnToList) {
@@ -250,6 +255,24 @@ async function showSource(id, returnToList) {
     drawerBody.append(list);
     const original = link(info.url, "Open original publication ↗");
     if (original) drawerBody.append(original);
+    if (info.coverage) {
+      const coverage = info.coverage;
+      drawerBody.append(el("h3", "", coverageLabel(coverage)),
+        el("p", "evidence-meta", [coverage.coverage_scope,
+          coverage.pages ? coverage.pages + " PDF pages" : null,
+          coverage.tables ? coverage.tables + " searchable tables" : null].filter(Boolean).join(" · ")));
+      for (const gap of coverage.gaps || []) drawerBody.append(el("p", "source-description", gap));
+      if (coverage.original) {
+        const download = el("a", "", "Download the verified original");
+        download.href = "/api/sources/" + encodeURIComponent(id) + "/original";
+        drawerBody.append(download, el("p", "evidence-meta", "SHA-256 " + coverage.original.sha256));
+      }
+      if (coverage.tables?.length) {
+        drawerBody.append(dataTable(coverage.tables.map(t => ({
+          Component: t.title, Rows: t.row_count, Fields: Object.values(t.headers).join(", ")
+        }))));
+      }
+    }
     for (const reference of info.related_references || []) {
       const related = link(reference.url, reference.title);
       if (related) drawerBody.append(related, el("p", "evidence-meta", reference.scope));

@@ -185,6 +185,30 @@ search is off. These per-assignment estimates exclude hosting and external web f
 Use positive values for MKH_FAST_MAX_MODEL_USD and MKH_DEEP_MAX_MODEL_USD. Rolling
 financial allowances by account and independent professional qualification remain open.
 
+### Whole-edition publication
+
+Use `scripts/build_edition_batch.py` for Canon editions. Supply the active manifests,
+an inbox with a subdirectory per source ID, the Canon asset directory and a fresh staging
+directory. Each reviewed input has a `receipt.json` with the original filename, exact
+upstream digest, edition-specific reuse basis, terms URL and terms digest. Include the
+original and terms bytes in the inbox. The batch emits staged manifests and dispositions
+for every input. An unavailable or unqualified original leaves its current publication
+pointer in place.
+
+The batch preserves qualifying originals and exposes tables from delimited files,
+workbook sheets and GeoJSON, including supported members of ZIP archives. It indexes PDF
+and HTML text and stages detected table candidates. PDF layout, some workbook formula
+values and unparsed archive members are named coverage gaps. Source details and the
+Companion's `read_source_coverage` and `query_component` tools expose the checksum-bound
+edition and its components. Metadata-only records carry no evidence payload. The preview
+upload form continues to create limited source proposals.
+
+Validate staged manifests and deploy their immutable assets to the V3.1 preview before
+switching pointers. `scripts/edition_publication_sql.py` uses the captured active version
+and revision for each source to generate a compare-and-swap transaction scoped to V3.1.
+The prior version stays in the version table. Re-running an already published transaction
+is idempotent.
+
 V3.1 Deep defaults to GPT-6.2 Astra with up to 250 seconds for research, synthesis
 and review. A separate model request checks a planned draft against the original
 assignment and its evidence. Material gaps can trigger targeted follow-up. The

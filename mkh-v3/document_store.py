@@ -10,7 +10,7 @@ from document_vectors import MODEL
 def load_document(directory, source):
     snapshot = source["document_snapshot"]
     digest = snapshot["sha256"]
-    if source["type"] != "document" or not re.fullmatch(r"[0-9a-f]{64}", digest):
+    if source["type"] not in {"document", "dataset"} or not re.fullmatch(r"[0-9a-f]{64}", digest):
         raise ValueError("Invalid document reference")
     rights = snapshot["rights"]
     if (rights["scope"] != "whole_work" or rights["source_id"] != source["id"] or
