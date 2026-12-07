@@ -102,6 +102,8 @@ or equivalent evidence for each requested issue. Accept "not documented" when th
 to evidence that explicitly records unavailability or explains the reviewed scope and missing evidence.
 Never ask the Companion to recover data that the cited source explicitly says are unavailable.
 Flag an uninvestigated issue or an unsupported absence claim. A skipped lookup cannot establish absence. Ignore optional background and stylistic changes.
+Use the text with each citation to check the claim. When text_is_preview is true, the omitted
+portion is unknown to you. Do not equate clipping with missing source support.
 Do not score based on citation count. Return an empty list if no material gap can be identified.
 """
 
@@ -475,29 +477,47 @@ def bounded_finish(items):
 
     context = []
     evidence = {}
+    issue_hits = {}
+    source_coverage = {}
     researching = False
     for item in items:
         if item.get("type") == "function_call_output":
             researching = True
-            for record in collect(json.loads(item["output"])):
+            response = json.loads(item["output"])
+            if isinstance(response, dict):
+                if response.get("document_coverage") and response.get("id"):
+                    source_coverage[response["id"]] = response["document_coverage"]
+                for issue in response.get("issues", []):
+                    issue_hits.setdefault(issue["query"], {}).update((key, None) for key in evidence_ids(issue["hits"]))
+            for record in collect(response):
                 key = record["id"]
                 if key not in evidence or len(packet(record)) > len(packet(evidence[key])):
                     evidence[key] = record
         elif not researching and item.get("role") in {"user", "assistant"}:
             context.append(item)
-    remaining = 12000
+    # Share the text budget across independent issues before filling with other hits.
+    priority = dict.fromkeys(key for group in zip_longest(*(ids for ids in issue_hits.values()))
+                             for key in group if key in evidence)
+    remaining = 28000
     selected = []
-    for item in evidence.values():
+    for key in dict.fromkeys([*priority, *evidence]):
+        item = evidence[key]
         data = item["data"]
-        if isinstance(data, dict) and isinstance(data.get("text"), str) and len(data["text"]) > 500:
-            item = {**item, "data": {**data, "text": data["text"][:500], "text_is_preview": True}}
+        if isinstance(data, dict) and isinstance(data.get("text"), str):
+            data = {field: data[field] for field in ("page", "text") if field in data}
+            if len(data["text"]) > 780:
+                data.update(text=data["text"][:780], text_is_preview=True)
+            item = {field: item[field] for field in ("id", "source_id", "locator", "kind") if field in item}
+            item["data"] = data
         size = len(packet(item).encode())
         if size <= remaining:
             selected.append(item)
             remaining -= size
     return [*context, {"role": "user", "content": "The research allowance is nearly used. "
-                      "Use these issued excerpts and results to answer the original assignment. "
-                      "Cite issued IDs and name each unverified issue. " + packet(selected)}]
+                      "Use the issued evidence to answer the original assignment. Cite issued IDs and name each "
+                      "unverified issue. These passages are the available findings from this research run; the "
+                      "catalogue coverage describes what was available for searching. "
+                      + packet({"source_coverage": source_coverage, "evidence": selected})}]
 
 
 class Companion:
@@ -902,8 +922,9 @@ class Companion:
                                 "latest_request": prompt, "constraints": requirements,
                                 "draft": answer[:10000], "lookups": trace,
                                 "evidence": [{"id": e["id"], "source": e["title"], "locator": e["locator"],
-                                              "excerpt": e["data"].get("text", "")[:320]}
-                                             for e in evidence[:16]],
+                                              "text": e["data"].get("text", "")[:1400],
+                                              "text_is_preview": len(e["data"].get("text", "")) > 1400}
+                                             for e in evidence[:10]],
                             }
                             review_items = [{"role": "user", "content": json_text(review_input)}]
                             previous_coverage = coverage
