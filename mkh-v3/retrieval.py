@@ -161,7 +161,14 @@ class SearchIndex:
 
     def find_sources(self, query, limit, source_type, affinities):
         kind = None if query.strip() else "source"
-        return self.rank(query, kind, limit, source_type=source_type, affinities=affinities)
+        ranked = self.rank(query, kind, limit, source_type=source_type, affinities=affinities)
+        exact = normalize(query.strip())
+        if not exact:
+            return ranked
+        direct = {key: entry for key, entry in self.catalogue.items()
+                  if (not source_type or entry["source"]["type"] == source_type)
+                  and exact in (normalize(key), normalize(entry["source"]["title"]))}
+        return [*direct.values(), *(entry for entry in ranked if entry["source"]["id"] not in direct)][:limit]
 
 
 class EmbeddingBudgetReached(Exception):
@@ -237,3 +244,32 @@ class SemanticSearch:
             self.retry_after = time.monotonic() + 90
             usage["retrieval_fallback"] = True
             return None
+
+
+class LocalSemanticSearch:
+    """Embed approved catalogue text once per index; keep private queries assignment-local."""
+
+    def __init__(self, index):
+        self.index = index
+        self.vectors = {}
+        self.lock = asyncio.Lock()
+
+    async def search(self, query, cache, usage, allowed=None, *, kind=None, source_id=None, source_type=None):
+        from document_vectors import encode
+        import numpy as np
+        if not query.strip():
+            return None
+        candidates = [i for i, entry in enumerate(self.index.entries)
+                      if i not in self.index.precomputed and (not kind or entry["kind"] == kind)
+                      and (not source_id or entry["source"]["id"] == source_id)
+                      and (not source_type or entry["source"]["type"] == source_type)]
+        if not candidates:
+            return None
+        async with self.lock:
+            missing = [i for i in candidates if i not in self.vectors]
+            if missing:
+                vectors = await asyncio.to_thread(lambda: {i: encode(self.index.entries[i]["text"]) for i in missing})
+                self.vectors.update(vectors)
+        if query not in cache:
+            cache[query] = encode(query)
+        return {i: float(np.dot(self.vectors[i], cache[query])) for i in candidates}

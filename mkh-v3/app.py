@@ -5,6 +5,7 @@ import base64
 import hashlib
 import json
 import logging
+import math
 import os
 import re
 import secrets
@@ -443,6 +444,10 @@ async def chat(request):
         body = await request_json(request)
         prompt = body.get("prompt")
         mode = body.get("mode", "fast")
+        max_model_usd = body.get("max_model_usd")
+        if max_model_usd is not None and (type(max_model_usd) not in (int, float)
+                                          or not 0 < max_model_usd <= 100 or not math.isfinite(max_model_usd)):
+            return error("Provide a positive model allowance of at most 100 USD.", 400)
         if not isinstance(prompt, str) or not 1 <= len(prompt.strip()) <= 5000:
             return error("Enter a prompt containing 1 to 5,000 characters.")
         if not isinstance(mode, str) or mode not in MODES:
@@ -527,7 +532,7 @@ async def chat(request):
             last_draft_check = 0
             async for piece in state.companion.research(prompt, mode, context, prior_evidence, basis,
                                                        any(turn.get("web_used") for turn in earlier), recall,
-                                                       previous.get("requirements", {})):
+                                                       previous.get("requirements", {}), max_model_usd=max_model_usd):
                 if piece["type"] == "draft" and piece.get("basis"):
                     if time.monotonic() - last_draft_check > 4:
                         await sync_catalogue(state)

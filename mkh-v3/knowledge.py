@@ -285,7 +285,7 @@ class Knowledge:
     def operations(source):
         operations = ["inspect_source"]
         if source.get("passages"):
-            operations.extend(["search_documents", "read_passage"])
+            operations.extend(["search_documents", "list_sections", "read_passage"])
         if "records" in source or "table_snapshot" in source:
             operations.append("query_data")
         if source.get("search_fields"):
@@ -328,6 +328,21 @@ class Knowledge:
         return ledger.add(src, "definition", "Published definition / " + key,
                           {"text": json_text(document), "key": key},
                           url=original if original and https_url(original) else src["url"])
+
+    def list_sections(self, source_id, offset=0, page=None):
+        source = self.source(source_id)
+        sections = source.get("passages", [])
+        if not sections or type(offset) is not int or offset < 0:
+            raise KnowledgeError("Select a published text source and nonnegative section offset.")
+        if page is not None:
+            if type(page) is not int or page < 1:
+                raise KnowledgeError("Use a positive physical page number or null.")
+            sections = [section for section in sections if section.get("page") == page]
+        batch = sections[offset:offset + 16]
+        return {"source_id": source_id, **self.document_coverage(source), "matching_sections": len(sections),
+                "next_offset": offset + len(batch) if offset + len(batch) < len(sections) else None,
+                "sections": [{key: section[key] for key in ("locator", "page", "path") if key in section}
+                             for section in batch]}
 
     def read_passage(self, source_id, locator, offset, ledger):
         source = self.source(source_id)
@@ -422,24 +437,38 @@ class Knowledge:
                                ledger, [left, right], relation=relation)
 
     def query_result(self, evidence_id, sql, ledger):
-        item = ledger.items.get(evidence_id)
-        if not item or item["origin"] != "canon":
-            raise KnowledgeError("Select an issued calculation or live-series evidence ID.")
-        data = item["data"]
-        if not data.get("rows") or data.get("truncated"):
-            raise KnowledgeError("This result is empty or truncated. Aggregate or filter the original source.")
-        if data.get("parent_evidence"):
-            raise KnowledgeError("Recalculate from the original evidence rows for a reproducible operation.")
-        names = list(data["rows"][0])
-        if not all(SQL_NAME.fullmatch(name) for name in names):
-            raise KnowledgeError("Use simple lowercase column aliases for further calculations.")
-        columns = {n: ("REAL" if any(type(r.get(n)) in {int, float} for r in data["rows"]) else "TEXT") for n in names}
-        source = self.source(item["source_id"])
-        inputs = [self.source(r["source_id"]) for r in data.get("input_releases", [])] or [source]
-        table = {"table": "prior_result", "columns": columns, "records": data["rows"]}
-        return self._calculate([table], sql, ledger, inputs, item)
+        return self.calculate_results([evidence_id], sql, ledger)
 
-    def _calculate(self, tables, sql, ledger, sources, parent=None, relation=None):
+    def calculate_results(self, evidence_ids, sql, ledger):
+        if not 1 <= len(evidence_ids) <= 3 or len(set(evidence_ids)) != len(evidence_ids):
+            raise KnowledgeError("Choose one to three distinct issued result IDs.")
+        parents, tables, sources = [], [], {}
+        for index, key in enumerate(evidence_ids, 1):
+            item = ledger.items.get(key)
+            if not item or item["origin"] != "canon" or not ledger.allowed(item):
+                raise KnowledgeError("Select a current calculation or live-series evidence ID.")
+            data = item["data"]
+            if not data.get("rows") or data.get("truncated"):
+                raise KnowledgeError("This result is empty or truncated. Aggregate or filter the original source.")
+            if data.get("parent_evidence") or data.get("parent_results"):
+                raise KnowledgeError("Recalculate from the original evidence rows for a reproducible operation.")
+            rows = data["rows"]
+            names = list(rows[0])
+            if not all(SQL_NAME.fullmatch(name) for name in names) or any(row.keys() != rows[0].keys() for row in rows):
+                raise KnowledgeError("Use uniform rows with simple lowercase column aliases.")
+            columns = {}
+            for name in names:
+                types = {type(row[name]) for row in rows if row[name] is not None}
+                # BLOB affinity leaves values in their native SQLite storage class (including mixed text/numbers).
+                columns[name] = "INTEGER" if types == {int} else "REAL" if types == {float} else "BLOB"
+            alias = "prior_result" if len(evidence_ids) == 1 else f"result_{index}"
+            tables.append({"table": alias, "columns": columns, "records": rows})
+            parents.append(item)
+            ids = [r["source_id"] for r in data.get("input_releases", [])] or [item["source_id"]]
+            sources.update((sid, self.source(sid)) for sid in ids)
+        return self._calculate(tables, sql, ledger, list(sources.values()), parents=parents)
+
+    def _calculate(self, tables, sql, ledger, sources, parents=(), relation=None):
         if not isinstance(sql, str) or not 1 <= len(sql) <= 4000:
             raise KnowledgeError("Provide a single SQL SELECT, up to 4,000 characters.")
 
@@ -512,9 +541,13 @@ class Knowledge:
                 input_locations.extend({"source_id": source["id"], "id": key, "locator": locator}
                                        for key, locator in locations)
         derivation = {"relationship": relation} if relation else {}
-        if parent:
-            derivation["parent_evidence"] = {key: parent[key] for key in
-                ("id", "source_id", "release", "locator", "url", "kind", "data")}
+        if parents:
+            provenance = [{key: parent[key] for key in ("id", "source_id", "release", "locator", "url", "kind", "data")}
+                          for parent in parents]
+            if len(parents) == 1:
+                derivation["parent_evidence"] = provenance[0]
+            else:
+                derivation["parent_results"] = {table["table"]: parent for table, parent in zip(tables, provenance)}
         return ledger.add(sources[0], "calculation", "Reproducible SQL over approved release snapshots", {
             "sql": sql, "input_releases": releases, "input_records": input_locations,
             "rows": rows, "truncated": len(raw_rows) > 30, **derivation,

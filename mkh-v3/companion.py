@@ -12,7 +12,7 @@ import httpx
 
 from scope_review import compare, evidence_sources
 from knowledge import EVIDENCE_REF, Evidence, KnowledgeError, json_text
-from retrieval import SemanticSearch
+from retrieval import LocalSemanticSearch, SemanticSearch
 
 POLICY = """You are the Mali Knowledge Hub AI Companion. Use the user's language. Help with
 ordinary conversation, drafting and translation without needless tools. For material
@@ -45,6 +45,7 @@ Use present_data when a chart, data table or geographic map forms part of the de
 the substantive requested work in the answer as well. Empirical descriptions of source coverage
 must match the inspected releases. Respect source licence and geographic and temporal grain.
 
+Use list_sections to navigate an edition by physical page or beyond search hits. Use calculate_results for arithmetic across verified aggregates, checking the units and native grain first. Reuse earlier lookups and issue independent calls together.
 For inventories or coverage questions, consult the current registry with an empty discovery query.
 Use catalogue_total for the overall count, matching_total for a filtered count and next_offset to
 continue. Distinguish sources available to the Hub from evidence actually used in a particular answer.
@@ -141,6 +142,21 @@ TOOL_SPECS = {
         "Search full document sections with multilingual embeddings and keywords, alongside verified extracts. Use distinctive concepts in the publication language when known, including article numbers or headings. Use null source_id to search all approved documents.",
         {"query": TEXT, "source_id": OPTIONAL_TEXT},
     ),
+    "reopen_evidence": (
+        "Read complete prior evidence for this assignment, including original passage or result rows and locator.",
+        {"evidence_id": TEXT},
+    ),
+    "list_sections": (
+        "Browse every published text section in source order. Offset starts at zero; use next_offset. "
+        "Set page to a physical PDF page or null for all pages. Open exact locators with read_passage.",
+        {"source_id": TEXT, "offset": INTEGER, "page": {"type": ["integer", "null"]}},
+    ),
+    "calculate_results": (
+        "Calculate across two or three previously issued complete result sets with SQLite SELECT. "
+        "Inputs are result_1, result_2, result_3 in ID order. Aggregate each source at a suitable grain first. "
+        "Check units, periods, geographic identifiers and denominators before comparing. The calculation cites all inputs.",
+        {"evidence_ids": {"type": "array", "items": TEXT, "minItems": 2, "maxItems": 3}, "sql": TEXT},
+    ),
     "resolve_geography": (
         "Inspect exact administrative matches in the shared references. Use null level to see ambiguities.",
         {"name": TEXT, "level": OPTIONAL_TEXT},
@@ -194,6 +210,8 @@ TOOLS = [
     for name, (desc, fields) in TOOL_SPECS.items()
 ]
 ACTIVITIES = {
+    "reopen_evidence": "Reopening verified evidence",
+    "list_sections": "Browsing published document sections", "calculate_results": "Calculating across verified results",
     "compare_sources": "Checking whether sources can be compared",
     "discover_sources": "Finding approved sources",
     "inspect_source": "Checking source coverage and definitions",
@@ -207,13 +225,13 @@ ACTIVITIES = {
     "present_data": "Preparing the analytical exhibit",
 }
 MODES = {
-    "fast": {"default_model": "gpt-6.2-sol", "effort": "low", "steps": 8,
+    "fast": {"default_model": "gpt-6.1-terra", "effort": "low", "steps": 8,
              "tools": 8, "tokens": 1850, "total_tokens": 5000, "seconds": 55},
-    "deep": {"default_model": "gpt-6.2-astra", "effort": "medium", "steps": 11,
+    "deep": {"default_model": "gpt-6.2-sol", "effort": "medium", "steps": 11,
              "tools": 12, "tokens": 3600, "total_tokens": 10500, "seconds": 110},
 }
 # USD per million tokens at the standard short-context rounded catalogue rates.
-RATES = {"gpt-6.2-sol": (2, 0.10, 10), "gpt-6.2-astra": (8, 0.40, 40)}
+RATES = {"gpt-6.1-terra": (1, .05, 5), "gpt-6.2-sol": (2, 0.10, 10), "gpt-6.2-astra": (8, 0.40, 40)}
 ENDPOINT = "https://api.openai.com/v1/responses"
 
 
@@ -223,6 +241,9 @@ def model_evidence(item, knowledge=None):
         visible = {key: data[key] for key in ("rows", "truncated", "relationship") if key in data}
         visible["inputs"] = [r["source_id"] for r in data["input_releases"]]
         visible["sql"] = data.get("sql")
+        if data.get("parent_results"):
+            visible["result_inputs"] = {alias: {"id": p["id"], "source_id": p["source_id"], "sql": p["data"].get("sql")}
+                                        for alias, p in data["parent_results"].items()}
         visible["row_locators"] = data.get("input_records", [])[:4]
     else:
         visible = data
@@ -315,7 +336,9 @@ def model_cost(model, usage):
     rates = RATES.get(model)
     if not rates:
         return None
-    fresh = max(0, usage["input_tokens"] - usage["cached_tokens"])
+    if usage.get("unpriced_call"):
+        return None
+    fresh = max(0, usage["input_tokens"] - usage["cached_tokens"]) + .25 * usage.get("cache_write_tokens", 0)
     return (fresh * rates[0] + usage["cached_tokens"] * rates[1] + usage["output_tokens"] * rates[2]
             + usage.get("embedding_tokens", 0) * SemanticSearch.RATE_PER_MILLION) / 1_000_000
 
@@ -329,7 +352,7 @@ def budget_response(body, usage, ceiling):
     # Bound input at uncached prices. UTF-8 byte count provides a conservative token
     # allowance for these text-only requests, including serialized tool schemas.
     max_input = len(json.dumps(body, ensure_ascii=False).encode()) + 1024 + 32 * len(body["input"])
-    available = (ceiling - spent) * 1_000_000 - max_input * input_rate
+    available = (ceiling - spent) * 1_000_000 - max_input * input_rate * 1.25
     max_output = min(body["max_output_tokens"], math.floor(available / output_rate))
     if max_output < 256:
         raise CompanionError("The per-assignment model cost allowance was reached.")
@@ -342,8 +365,12 @@ class Companion:
         self.client = client
         self.api_key = api_key
         self.web_enabled = web_enabled
-        self.semantic = (SemanticSearch(knowledge.index, client, api_key)
-                         if os.getenv("MKH_SEMANTIC_SEARCH", "on").lower() not in {"off", "false", "0"} else None)
+        setting = os.getenv("MKH_SEMANTIC_SEARCH", "local").lower()
+        self.semantic = None
+        if setting in {"remote", "openai"}:
+            self.semantic = SemanticSearch(knowledge.index, client, api_key)
+        elif setting not in {"off", "false", "0"}:
+            self.semantic = LocalSemanticSearch(knowledge.index)
 
     async def run_tool(self, name, arguments, ledger, search_cache=None, usage=None, recall=None, embedding_allowed=None):
         if name not in TOOL_SPECS:
@@ -381,6 +408,10 @@ class Companion:
         if name == "discover_sources":
             page = k.source_page(**arguments, page_size=6 if arguments["query"].strip() else 24, affinities=affinities)
             ledger.consulted.update({s["id"]: k.stamps[s["id"]] for s in page["sources"]})
+            for row in page["sources"]:
+                source = k.sources[row["id"]]
+                if source.get("table") and arguments["query"].strip():
+                    row["columns"] = list(source["columns"])
             return page
         if name == "compare_sources":
             ids = list(dict.fromkeys(arguments["source_ids"]))
@@ -413,6 +444,10 @@ class Companion:
             if len(json_text(source.get("definitions", {}))) > 1800:
                 source["definitions"] = {key: v.get("label", key) if isinstance(v, dict) else key
                                          for key, v in source["definitions"].items()}
+            snapshot = source.pop("document_snapshot", None)
+            if snapshot:
+                source["pages"] = source.get("pages", [])[:1]
+                source.update(k.document_coverage(k.sources[source["id"]]))
             return source
         if name == "search_documents":
             return k.search_documents(**arguments, ledger=ledger, affinities=affinities)
@@ -436,6 +471,24 @@ class Companion:
             return result
         if name == "link_records":
             return await asyncio.to_thread(k.link_records, **arguments, ledger=ledger)
+        if name == "reopen_evidence":
+            item = ledger.items.get(arguments["evidence_id"])
+            if item is None or not ledger.allowed(item):
+                raise KnowledgeError("Choose a current evidence ID from this assignment.")
+            for key in evidence_sources([item]):
+                ledger.consulted[key] = k.stamps[key]
+            ledger.new_evidence.add(item["id"])
+            ledger.recalled_web |= item["origin"] == "public_web"
+            return item
+        if name == "list_sections":
+            result = k.list_sections(**arguments)
+            key = result["source_id"]
+            ledger.consulted[key] = k.stamps[key]
+            return result
+        if name == "calculate_results":
+            if len(arguments["evidence_ids"]) < 2:
+                raise KnowledgeError("Select at least two issued results for comparison.")
+            return await asyncio.to_thread(k.calculate_results, **arguments, ledger=ledger)
         if name == "query_result":
             return await asyncio.to_thread(k.query_result, **arguments, ledger=ledger)
         if name == "present_data":
@@ -446,7 +499,7 @@ class Companion:
             return await asyncio.to_thread(k.query, arguments["source_ids"], arguments["sql"], ledger)
         return await k.live(**arguments, ledger=ledger, client=self.client)
 
-    async def research(self, prompt, mode, history, prior_evidence, basis=None, inherited_web=False, recall=None, requirements=None):
+    async def research(self, prompt, mode, history, prior_evidence, basis=None, inherited_web=False, recall=None, requirements=None, max_model_usd=None):
         started = time.monotonic()
         options = MODES[mode]
         model = mode_model(mode)
@@ -460,12 +513,19 @@ class Companion:
                           "A later request overrides only dimensions it changes. " + json_text(requirements)})
         if ledger.items:
             continuity = []
-            for item in list(ledger.items.values())[-8:]:
+            remaining = 3200
+            for item in reversed(ledger.items.values()):
                 context = model_evidence(item, self.knowledge)
-                context["data"] = json_text(context["data"])[:1800]
+                size = len(json.dumps(context["data"], ensure_ascii=False).encode())
+                if size > remaining:
+                    context.pop("data")
+                    context["reopen_for_details"] = True
+                else:
+                    remaining -= size
                 continuity.append(context)
-            items.append({"role": "user", "content": "Verified evidence from earlier turns; use only if still in scope. "
-                          + json_text(continuity)})
+            items.append({"role": "user", "content": "Verified earlier evidence. Reopen omitted details by evidence ID before "
+                          "using them for new claims; preserve the cited observation scope. "
+                          + json.dumps(continuity, ensure_ascii=False, separators=(",", ":"))})
         last_reply = next((m["content"] for m in reversed(history) if m.get("role") == "assistant"), "")
         prior = [ledger.items[key] for key in dict.fromkeys(EVIDENCE_REF.findall(last_reply)) if key in ledger.items]
         prior_ids = evidence_sources(prior)
@@ -476,8 +536,10 @@ class Companion:
         items.append({"role": "user", "content": prompt})
         yield {"type": "activity", "text": "Starting the assignment"}
         usage = {"input_tokens": 0, "cached_tokens": 0, "output_tokens": 0, "tool_calls": 0}
-        usage.update(embedding_tokens=0, retrieval_fallback=False)
+        usage.update(embedding_tokens=0, retrieval_fallback=False, provider_calls=[], reused_tools=0)
         ceiling = turn_cost_limit(mode)
+        if max_model_usd is not None:
+            ceiling = min(ceiling, max_model_usd)
         # The semantic index and query embeddings share the assignment's allowance.
         def embedding_allowed(texts):
             maximum = sum(len(t.encode()) + 16 for t in texts) * SemanticSearch.RATE_PER_MILLION / 1_000_000
@@ -485,6 +547,7 @@ class Companion:
             return spent is not None and spent + maximum <= ceiling
 
         search_cache = {}
+        completed_lookups = {}
         tool_failures = []
         trace = []
         reviewed_ids = ()
@@ -518,6 +581,17 @@ class Companion:
                                 event["basis"] = dict(ledger.consulted)
                             yield event
                     counts = document.get("usage") or {}
+                    details = counts.get("input_tokens_details") or {}
+                    returned_model = document.get("model", model)
+                    known_model = returned_model == model or bool(re.fullmatch(re.escape(model) + r"-\d{4}-\d{2}-\d{2}", returned_model))
+                    usage["unpriced_call"] = (not known_model or not all(isinstance(counts.get(k), int) for k in ("input_tokens", "output_tokens"))
+                                              or document.get("service_tier") not in (None, "default", "standard"))
+                    writes = details.get("cache_write_tokens", 0)
+                    usage["cache_write_tokens"] = usage.get("cache_write_tokens", 0) + writes
+                    usage["provider_calls"].append({"model": document.get("model", model),
+                        "input": counts.get("input_tokens"), "cached": details.get("cached_tokens", 0),
+                        "cache_write": writes, "output": counts.get("output_tokens"),
+                        "tools": [item.get("name") for item in document.get("output", []) if item.get("type") == "function_call"]})
                     usage["input_tokens"] += counts.get("input_tokens", 0)
                     usage["cached_tokens"] += (counts.get("input_tokens_details") or {}).get("cached_tokens", 0)
                     usage["output_tokens"] += counts.get("output_tokens", 0)
@@ -537,6 +611,7 @@ class Companion:
                         for call in calls:
                             name = call.get("name", "")
                             arguments = {}
+                            repeated = None
                             if usage["tool_calls"] >= options["tools"]:
                                 result = {"error": "Tool budget exhausted."}
                             else:
@@ -545,7 +620,15 @@ class Companion:
                                     arguments = json.loads(call["arguments"])
                                     labels = [ACTIVITIES.get(name, "Checking a research capability"), *source_titles(arguments, self.knowledge)]
                                     yield {"type": "activity", "text": " · ".join(labels)}
-                                    result = await self.run_tool(name, arguments, ledger, search_cache, usage, recall, embedding_allowed)
+                                    key = (name, json_text(arguments))
+                                    if key in completed_lookups:
+                                        result, repeated = completed_lookups[key]
+                                        usage["reused_tools"] += 1
+                                        usage["tool_calls"] -= 1
+                                    else:
+                                        result = await self.run_tool(name, arguments, ledger, search_cache, usage, recall, embedding_allowed)
+                                        if name not in {"recall_work", "present_data", "fetch_live", "reopen_evidence"}:
+                                            completed_lookups[key] = (result, call["call_id"])
                                 except (KnowledgeError, json.JSONDecodeError) as error:
                                     tool_failures.append(name)
                                     result = {"error": str(error)[:260]}
@@ -553,7 +636,7 @@ class Companion:
                             trace.append(step)
                             yield {"type": "activity", "text": "Reviewing research results", "step": step}
                             items.append({"type": "function_call_output", "call_id": call["call_id"],
-                                          "output": json_text(tool_output(result, self.knowledge))})
+                                          "output": json.dumps({"same_result_as_call": repeated} if repeated else tool_output(result, self.knowledge), ensure_ascii=False, separators=(",", ":"), allow_nan=False)})
                         gathered = [v for key, v in ledger.items.items() if key in ledger.new_evidence]
                         ids = tuple(evidence_sources(gathered))
                         if len(ids) >= 2 and ids != reviewed_ids:
@@ -637,7 +720,7 @@ class Companion:
 
     async def _provider_request(self, model, options, items, tools, remaining_tokens, usage, ceiling):
         body = {
-            "model": model, "input": items, "store": False, "stream": True,
+            "model": model, "service_tier": "default", "input": items, "store": False, "stream": True,
             "instructions": POLICY + "\nCurrent assignment date (UTC): " + datetime.now(timezone.utc).date().isoformat() + ("\nExternal web research is enabled." if self.web_enabled
                                        else "\nExternal web research is disabled."),
             "reasoning": {"effort": options["effort"]}, "text": {"format": ANSWER_FORMAT},
@@ -647,6 +730,7 @@ class Companion:
         if tools:
             body.update(tools=tools, parallel_tool_calls=True)
         budget_response(body, usage, ceiling)
+        usage["unpriced_call"] = True
         try:
             async with self.client.stream(
                 "POST", ENDPOINT, json=body, headers={"Authorization": f"Bearer {self.api_key}"}, timeout=50.0,
