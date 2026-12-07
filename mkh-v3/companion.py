@@ -811,36 +811,37 @@ class Companion:
                             raise CompanionError("The assignment used its research budget before producing a supported answer.")
                         yield {"type": "activity", "text": "Preparing source lookups", "clear_draft": True}
                         items.extend(output)
-                        for position, call in enumerate(calls):
+                        for call in calls:
                             name = call.get("name", "")
                             arguments = {}
                             repeated = None
-                            if position >= 6 or usage["tool_calls"] >= native_limit:
-                                dropped_lookups += 1
-                                tool_failures.append(name)
-                                result = {"error": "Native lookup limit reached. Use the completed results or narrow the remaining lookup."}
-                            else:
-                                usage["tool_calls"] += 1
-                                try:
-                                    arguments = json.loads(call["arguments"])
-                                    labels = [ACTIVITIES.get(name, "Checking a research capability"), *source_titles(arguments, self.knowledge)]
+                            try:
+                                arguments = json.loads(call["arguments"])
+                                key = (name, json_text(arguments))
+                                if key in completed_lookups:
+                                    result, repeated = completed_lookups[key]
+                                    usage["reused_tools"] += 1
+                                elif usage["tool_calls"] >= native_limit:
+                                    dropped_lookups += 1
+                                    raise KnowledgeError("Native lookup limit reached. This lookup was skipped.")
+                                else:
+                                    usage["tool_calls"] += 1
+                                    labels = [ACTIVITIES.get(name, "Checking a research capability"),
+                                              *source_titles(arguments, self.knowledge)]
                                     yield {"type": "activity", "text": " · ".join(labels)}
-                                    key = (name, json_text(arguments))
-                                    if key in completed_lookups:
-                                        result, repeated = completed_lookups[key]
-                                        usage["reused_tools"] += 1
-                                        usage["tool_calls"] -= 1
-                                    else:
-                                        result = await self.run_tool(name, arguments, ledger, search_cache, usage, recall, embedding_allowed)
-                                        if name not in {"recall_work", "present_data", "fetch_live", "reopen_evidence"}:
-                                            completed_lookups[key] = (result, call["call_id"])
-                                except (KnowledgeError, json.JSONDecodeError) as error:
-                                    tool_failures.append(name)
-                                    result = {"error": str(error)[:260]}
+                                    result = await self.run_tool(name, arguments, ledger, search_cache, usage, recall, embedding_allowed)
+                                    if name not in {"recall_work", "present_data", "fetch_live", "reopen_evidence"}:
+                                        completed_lookups[key] = (result, call["call_id"])
+                            except (KnowledgeError, json.JSONDecodeError) as error:
+                                tool_failures.append(name)
+                                result = {"error": str(error)[:260]}
                             step = research_step(name, arguments, result, self.knowledge)
                             visible = ({"same_result_as_call": repeated} if repeated else
                                        tool_output(result, self.knowledge, None if name == "reopen_evidence" else shown_evidence))
-                            if isinstance(arguments.get("query"), str) and arguments["query"].strip():
+                            if isinstance(arguments, dict):
+                                step.update({key: arguments[key] for key in ("source_id", "page", "locator", "offset")
+                                             if isinstance(arguments.get(key), (str, int))})
+                            if isinstance(arguments, dict) and isinstance(arguments.get("query"), str) and arguments["query"].strip():
                                 step["query"] = arguments["query"]
                             ids = list(dict.fromkeys(evidence_ids(visible)))
                             if ids:
