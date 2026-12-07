@@ -374,12 +374,13 @@ def issue_preview(hit, knowledge):
     return visible
 
 
-def review_evidence(item):
+def review_evidence(item, knowledge):
     result = {key: item[key] for key in ("id", "title", "locator")}
     data = item["data"]
     if "text" in data:
         result.update(text=data["text"][:1400], text_is_preview=len(data["text"]) > 1400)
     if "rows" in data:
+        result["measurement_context"] = model_evidence(item, knowledge)["measurement_context"]
         result.update(rows=data["rows"][:6], rows_are_preview=len(data["rows"]) > 6 or bool(data.get("truncated")),
                       input_releases=data.get("input_releases", []), sql=data.get("sql"))
     return result
@@ -478,8 +479,8 @@ def budget_response(body, usage, ceiling):
     return (max_input * input_rate * 1.25 + max_output * output_rate) / 1_000_000
 
 
-def bounded_finish(items, limit=28000):
-    """Start a stateless synthesis request from the issued evidence and release metadata."""
+def bounded_context(items, limit=28000, *, finishing=True):
+    """Pack issued evidence and release metadata into a fresh provider context."""
     def collect(value):
         if isinstance(value, list):
             for row in value:
@@ -505,9 +506,15 @@ def bounded_finish(items, limit=28000):
             researching = True
             response = json.loads(item["output"])
             if isinstance(response, dict):
+                candidates = response.get("sources", [])
                 if response.get("id") and response.get("type"):
-                    fields = ("title", "period", "geography", "limitations", "document_coverage", "columns")
-                    source_coverage[response["id"]] = {key: response[key] for key in fields if key in response}
+                    candidates = [response]
+                for source in candidates:
+                    source_id = source.get("id") or source.get("source_id")
+                    if source_id:
+                        fields = ("title", "period", "geography", "limitations", "document_coverage", "table", "columns")
+                        source_coverage.setdefault(source_id, {}).update(
+                            {key: source[key] for key in fields if key in source})
                 for issue in response.get("issues", []):
                     issue_hits.setdefault(issue["query"], {}).update((key, None) for key in evidence_ids(issue["hits"]))
             for record in collect(response):
@@ -515,7 +522,7 @@ def bounded_finish(items, limit=28000):
                 if key not in evidence or len(packet(record)) > len(packet(evidence[key])):
                     evidence[key] = record
         elif item.get("role") == "user" and researching:
-            if item["content"].startswith(("Coverage review found", "Published source metadata", "The application has no")):
+            if item["content"].startswith(("Coverage review found", "Published source metadata", "The application has no", "Use only issued evidence markers")):
                 review_context.append(item["content"])
         elif not researching and item.get("role") in {"user", "assistant"}:
             context.append(item)
@@ -538,8 +545,11 @@ def bounded_finish(items, limit=28000):
             selected.append(item)
             remaining -= size
     kept = {item["id"] for item in selected}
-    return [*context, {"role": "user", "content": "Synthesize the original assignment now from the issued evidence. "
-                      "Cite issued IDs and name each material issue still unverified. These results are the findings "
+    next_step = ("Synthesize the original assignment now from the issued evidence. " if finishing else
+                 "Continue the original assignment from these previous results. Use the tools for specific missing evidence "
+                 "or deliver the answer if the material issues are covered. ")
+    return [*context, {"role": "user", "content": next_step
+                      + "Cite issued IDs and name each material issue still unverified. These results are the findings "
                       "from this research run; catalogue coverage describes the scope available for searching. "
                       + packet({"sources": source_coverage, "issue_evidence_ids": {q: [key for key in ids if key in kept]
                                                                                   for q, ids in issue_hits.items()},
@@ -798,10 +808,11 @@ class Companion:
         iterative_limit_reached = False
         native_limit = options["tools"] * 2
         signature_repairs = 0
+        compressed_research = False
         web_used = inherited_web
         try:
             async with asyncio.timeout_at(deadline):
-                for step in range(options["steps"] + 1):
+                for step in range(options["steps"] + 2):
                     remaining_tokens = options["total_tokens"] - usage["output_tokens"]
                     if remaining_tokens < 256:
                         raise CompanionError("The assignment reached the preview's model budget.")
@@ -819,7 +830,13 @@ class Companion:
                     document = None
                     # Research can consume only its own time and money. A cancelled
                     # request retains its worst-case charge before synthesis can run.
-                    for finishing in ((True,) if final_step else (False, True)):
+                    phases = ("synthesis",) if final_step else ("research", "compressed", "synthesis")
+                    for phase in phases:
+                        finishing = phase == "synthesis"
+                        if phase == "compressed":
+                            if compressed_research or web_used or not trace or time.monotonic() >= research_deadline:
+                                continue
+                            compressed_research = True
                         if finishing and not final_step:
                             iterative_limit_reached = True
                             final_step = True
@@ -828,11 +845,14 @@ class Companion:
                         request_items = items
                         request_tools = tools
                         spent = model_cost(model, usage)
-                        if finishing and trace and not web_used and spent is not None:
-                            # Leave room for instructions, the assignment and output.
-                            input_bytes = (ceiling - spent - min(options["tokens"], remaining_tokens) * output_rate / 1e6) * 1e6 / (input_rate * 1.25)
-                            request_items = bounded_finish(items, limit=int(max(2500, min(28000, input_bytes - 10500))))
-                            request_tools = []
+                        if phase in ("compressed", "synthesis") and trace and not web_used and spent is not None:
+                            # Leave room for tool schemas, instructions and output where applicable.
+                            input_bytes = (model_ceiling - spent - min(options["tokens"], remaining_tokens) * output_rate / 1e6) * 1e6 / (input_rate * 1.25)
+                            overhead = 10500 if finishing else 17500
+                            request_items = bounded_context(items, limit=int(max(2500, min(28000, input_bytes - overhead))),
+                                                            finishing=finishing)
+                            if finishing:
+                                request_tools = []
                         if finishing:
                             yield {"type": "activity", "text": "Writing from verified evidence", "clear_draft": True}
                         else:
@@ -855,12 +875,13 @@ class Companion:
                             pending = usage.pop("pending_max_usd", 0)
                             usage["unsettled_max_usd"] = usage.get("unsettled_max_usd", 0) + pending
                             usage["unpriced_call"] = False
+                            compressed_research = True
                         except ModelAllowanceReached:
                             if finishing:
                                 raise
                         if document is not None:
                             break
-                    self._record_usage(model, usage, document, stage="synthesis" if final_step else "research")
+                    self._record_usage(model, usage, document, stage=phase)
                     output = document.get("output") or []
                     calls = [part for part in output if part.get("type") == "function_call"]
                     if any(part.get("type") == "web_search_call" for part in output):
@@ -953,14 +974,16 @@ class Companion:
                         continue
                     missing = (bool(ledger.new_evidence) and not evidence) or (web_used and not cited_web and not evidence)
                     mismatches = unverified_numeric_quotes(answer, ledger)
-                    if (unresolved or missing or mismatches) and not signature_repairs and not final_step:
+                    if ((unresolved or missing or mismatches) and not signature_repairs
+                            and time.monotonic() < deadline - 5):
                         signature_repairs += 1
-                        items.extend(output)
+                        if final_step:
+                            repair_step = step
                         items.append({"role": "user", "content": (
                             "Use only issued evidence markers for your material claims. "
                             "Explain gaps when there is no approved evidence. "
-                            + ("These numeric quotations do not match the cited passages. Reopen the source, "
-                               "then quote accurately or paraphrase supported evidence: " + json_text(mismatches)
+                            + ("These numeric quotations do not match the cited passages. Paraphrase the "
+                               "supported facts and keep the original numbers and units: " + json_text(mismatches)
                                if mismatches else "")
                         )})
                         continue
@@ -985,7 +1008,7 @@ class Companion:
                                 "recent_assignment_context": [m["content"][-1200:] for m in history[-5:] if m.get("role") == "user"],
                                 "latest_request": prompt, "constraints": requirements,
                                 "draft": answer[:10000], "lookups": trace,
-                                "evidence": [review_evidence(e) for e in evidence[:10]],
+                                "evidence": [review_evidence(e, self.knowledge) for e in evidence[:10]],
                             }
                             review_items = [{"role": "user", "content": json_text(review_input)}]
                             previous_coverage = coverage

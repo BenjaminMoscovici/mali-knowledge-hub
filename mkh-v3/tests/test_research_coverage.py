@@ -120,3 +120,37 @@ class ResearchCoverage(unittest.IsolatedAsyncioTestCase):
         self.assertGreater(answer["usage"]["unsettled_max_usd"], 0)
         self.assertIsNone(answer["usage"]["estimated_model_usd"])
         self.assertEqual([x["stage"] for x in answer["usage"]["provider_calls"]], ["research", "synthesis"])
+
+    async def test_synthesis_can_repair_a_quote_without_restarting_research(self):
+        requests = []
+        self.k.sources["reservoir-a"]["passages"][0]["text"] = "At startup, 20 guards were fitted."
+
+        def provider(request):
+            body = json.loads(request.content)
+            requests.append(body)
+            if len(requests) == 1:
+                output = [{"type": "function_call", "name": "read_passage", "call_id": "read",
+                           "arguments": json.dumps({"source_id": "reservoir-a", "locator": "report page 1",
+                                                    "offset": 0, "context": None})}]
+            else:
+                self.assertNotIn("tools", body)
+                pack = json.loads(body["input"][-1]["content"].split("available for searching. ", 1)[1])
+                evidence = pack["evidence"][0]["id"]
+                if len(requests) == 2:
+                    answer = 'The report records “20 guards installed.”'
+                else:
+                    self.assertIn("numeric quotations", pack["recent_reviews"][-1])
+                    answer = "The report records 20 fitted guards."
+                output = [{"type": "message", "content": [{"type": "output_text",
+                           "text": answer + " [[" + evidence + "]]"}]}]
+            return httpx.Response(200, json={"status": "completed", "output": output,
+                                             "usage": {"input_tokens": 320, "output_tokens": 25}})
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(provider)) as client:
+            c = Companion(self.k, client, "offline")
+            with patch.dict(MODES["deep"], {"steps": 1}):
+                answer = [e async for e in c.research("What was installed?", "deep", [], [],
+                                                     max_model_usd=.19)][-1]
+        self.assertIn("20 fitted guards", answer["text"])
+        self.assertEqual(len(requests), 3)
+        self.assertEqual(answer["usage"]["tool_calls"], 1)
