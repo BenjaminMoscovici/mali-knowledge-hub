@@ -43,7 +43,8 @@ Choose dataset for computations, document for text and either when both may cont
 PLAN_CONTEXT = """The research plan below identifies the material requirements and prefetches approved
 source leads for each. Check the original user request as well. The first research round is for
 answer-bearing operations. Execute any required calculation immediately using the supplied table
-and fields. You can count grouped labels, distinct keys and nulls in the same SQL as the result.
+and fields. Source metadata and schemas appear with the first occurrence of each source ID.
+You can count grouped labels, distinct keys and nulls in the same SQL as the result.
 Read decisive passages in the same round. Use available excerpts when sufficient. Reopen a
 passage by ID or search by issue if incomplete. Cite the issued calculation for dataset findings. A source
 lead or a ranked list does not establish a finding or an absence. Reuse earlier results and
@@ -88,6 +89,7 @@ def read_plan(response):
 def prepare_issues(knowledge, issues, ledger):
     """Retrieve per issue in one local pass, using scopes only as ranking hints."""
     cache = {}
+    described = set()
     packets = []
     for issue in issues:
         query, kind = issue["source_query"], issue["kind"]
@@ -100,17 +102,20 @@ def prepare_issues(knowledge, issues, ledger):
         for lead in cache[key]:
             source = knowledge.source(lead["id"])
             ledger.consulted[source["id"]] = knowledge.stamps[source["id"]]
-            metadata = {k: source[k] for k in ("id", "title", "period", "geography", "type", "table") if k in source}
-            if source.get("columns"):
-                metadata["columns"] = source["columns"]
-                if source.get("limitations"):
-                    metadata["limitations"] = source["limitations"][:2]
-                if knowledge.profiles[source["id"]]:
-                    metadata["example_dimension_values"] = {
-                        field: profile["examples"][:4]
-                        for field, profile in knowledge.profiles[source["id"]].items()
-                    }
-            metadata.update(knowledge.document_coverage(source))
+            metadata = {"id": source["id"]}
+            if source["id"] not in described:
+                described.add(source["id"])
+                metadata.update({k: source[k] for k in ("title", "period", "geography", "type", "table") if k in source})
+                if source.get("columns"):
+                    metadata["columns"] = source["columns"]
+                    if source.get("limitations"):
+                        metadata["limitations"] = source["limitations"][:2]
+                    if knowledge.profiles[source["id"]]:
+                        metadata["example_dimension_values"] = {
+                            field: profile["examples"][:4]
+                            for field, profile in knowledge.profiles[source["id"]].items()
+                        }
+                metadata.update(knowledge.document_coverage(source))
             leads.append(metadata)
             if kind == "dataset" or not source.get("passages"):
                 continue

@@ -119,7 +119,8 @@ If a plan is supplied, assess material requirements against the request itself, 
 requirements the plan omitted. Compare cited findings with the additional research evidence
 when supplied. Flag materially contradictory or decision-changing evidence left unused, and
 suggest a focused next lookup when the evidence is missing. Return only gaps that could change
-the requested deliverable or its professional use.
+the requested deliverable or its professional use. When some citations aren't included in
+the evidence packet, their omission from the packet alone does not establish a missing source.
 """
 
 
@@ -1101,9 +1102,18 @@ class Companion:
                             review_input = {
                                 "latest_request": prompt, "constraints": requirements,
                                 "recent_assignment_context": history[-4:], "plan": plan,
-                                "draft": answer, "lookups": trace,
-                                "evidence": review_material(ledger, evidence, answer, prompt),
+                                "draft": answer,
+                                "lookups": [{key: x[key] for key in ("action", "status", "query", "source_id",
+                                            "locator", "evidence_ids") if key in x} for x in trace],
                             }
+                            spent = model_cost(model, usage)
+                            if spent is not None and input_rate:
+                                # Keep room for the reviewer to reason before filling its input with passages.
+                                base_bytes = len(json_text(review_input).encode()) + 4500
+                                input_bytes = ((ceiling - spent) * 1_000_000 - 1500 * output_rate) / (input_rate * 1.25)
+                                limit = max(0, min(32000, int(input_bytes - base_bytes)))
+                                review_input["evidence"] = review_material(ledger, evidence, answer, prompt, limit)
+                                review_input["draft_citation_count"] = len(evidence)
                             review_items = [{"role": "user", "content": json_text(review_input)}]
                             try:
                                 async with asyncio.timeout_at(min(deadline - 5, time.monotonic() + 40)):
