@@ -458,25 +458,46 @@ def budget_response(body, usage, ceiling):
 
 
 def bounded_finish(items):
-    """Retain the question and tool-call links while reducing older retrieved text."""
-    def shorten(value):
+    """Start a small stateless synthesis request from the issued evidence."""
+    def collect(value):
         if isinstance(value, list):
-            return [shorten(row) for row in value]
-        if not isinstance(value, dict):
-            return value
-        data = value.get("data")
-        if isinstance(data, dict) and isinstance(data.get("text"), str) and len(data["text"]) > 500:
-            value = {**value, "data": {**data, "text": data["text"][:500], "text_is_preview": True}}
-        return {key: shorten(val) for key, val in value.items()}
+            for row in value:
+                yield from collect(row)
+        elif isinstance(value, dict):
+            if "id" in value and "data" in value and list(evidence_ids(value)):
+                yield value
+            else:
+                for key in ("issues", "hits", "evidence", "sources", "ranked_evidence"):
+                    yield from collect(value.get(key))
 
-    result = []
+    def packet(value):
+        return json.dumps(value, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+
+    context = []
+    evidence = {}
+    researching = False
     for item in items:
         if item.get("type") == "function_call_output":
-            output = json.loads(item["output"])
-            item = {**item, "output": json.dumps(shorten(output), ensure_ascii=False, separators=(",", ":"))}
-        result.append(item)
-    return [*result, {"role": "user", "content": "The research allowance is nearly used. "
-                     "Answer with supported findings and clearly name each unverified issue."}]
+            researching = True
+            for record in collect(json.loads(item["output"])):
+                key = record["id"]
+                if key not in evidence or len(packet(record)) > len(packet(evidence[key])):
+                    evidence[key] = record
+        elif not researching and item.get("role") in {"user", "assistant"}:
+            context.append(item)
+    remaining = 12000
+    selected = []
+    for item in evidence.values():
+        data = item["data"]
+        if isinstance(data, dict) and isinstance(data.get("text"), str) and len(data["text"]) > 500:
+            item = {**item, "data": {**data, "text": data["text"][:500], "text_is_preview": True}}
+        size = len(packet(item).encode())
+        if size <= remaining:
+            selected.append(item)
+            remaining -= size
+    return [*context, {"role": "user", "content": "The research allowance is nearly used. "
+                      "Use these issued excerpts and results to answer the original assignment. "
+                      "Cite issued IDs and name each unverified issue. " + packet(selected)}]
 
 
 class Companion:
@@ -970,7 +991,9 @@ class Companion:
         except CompanionError:
             if coverage_review or not tools or model_cost(model, usage) is None:
                 raise
-            body.update(input=bounded_finish(items), tool_choice="none")
+            body["input"] = bounded_finish(items)
+            for key in ("tools", "parallel_tool_calls", "tool_choice", "include"):
+                body.pop(key, None)
             budget_response(body, usage, ceiling)
             budget_limited = True
         usage["unpriced_call"] = True
