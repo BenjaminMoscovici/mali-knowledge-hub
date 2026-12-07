@@ -271,6 +271,10 @@ TOOLS = [
                     "additionalProperties": False}}
     for name, (desc, fields) in TOOL_SPECS.items()
 ]
+PLAN_FIRST_TOOLS = {"query_data", "calculate_results", "query_result", "link_records", "read_passage",
+                    "read_page", "reopen_evidence", "read_definition", "search_issues", "fetch_live",
+                    "resolve_geography", "present_data"}
+
 ACTIVITIES = {
     "reopen_evidence": "Reopening verified evidence",
     "search_issues": "Searching distinct research issues",
@@ -904,7 +908,9 @@ class Companion:
                         time_limit = deadline if finishing else research_deadline
                         model_ceiling = ceiling if finishing else research_ceiling
                         request_items = items
-                        request_tools = tools
+                        request_tools = ([tool for tool in tools if tool.get("name") in PLAN_FIRST_TOOLS
+                                          or tool["type"] == "web_search"]
+                                         if plan and step == 0 and not finishing else tools)
                         spent = model_cost(model, usage)
                         if phase in ("compressed", "synthesis", "review_followup") and trace and not web_used and spent is not None:
                             # Leave room for tool schemas, instructions and output where applicable.
@@ -1000,7 +1006,7 @@ class Companion:
                                           "output": json.dumps(visible, ensure_ascii=False, separators=(",", ":"), allow_nan=False)})
                         gathered = [v for key, v in ledger.items.items() if key in ledger.new_evidence]
                         ids = tuple(evidence_sources(gathered))
-                        if len(ids) >= 2 and ids != reviewed_ids:
+                        if not plan and len(ids) >= 2 and ids != reviewed_ids:
                             reviewed_ids = ids
                             review = compare([self.knowledge.source(key) for key in ids[-6:]], gathered)
                             step = {"action": ACTIVITIES["compare_sources"], "detail": " · ".join(s["title"] for s in review["sources"]),

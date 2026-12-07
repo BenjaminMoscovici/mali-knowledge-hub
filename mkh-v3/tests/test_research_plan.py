@@ -35,6 +35,8 @@ class ResearchPlanning(unittest.IsolatedAsyncioTestCase):
                 ]}
             else:
                 self.assertEqual(body["text"]["format"]["name"], "companion_planned_turn")
+                self.assertIn("query_data", {tool["name"] for tool in body["tools"]})
+                self.assertNotIn("inspect_source", {tool["name"] for tool in body["tools"]})
                 plan = next(input["content"] for input in body["input"] if input["content"].startswith(PLAN_CONTEXT))
                 rows = json.loads(plan.removeprefix(PLAN_CONTEXT))
                 self.assertEqual([x["source_leads"][0]["id"] for x in rows], ["controls-a", "controls-b"])
