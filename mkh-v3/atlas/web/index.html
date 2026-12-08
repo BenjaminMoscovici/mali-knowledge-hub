@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Knowledge Atlas · Mali Knowledge Hub</title>
+  <link rel="stylesheet" href="./atlas.css">
+  <script src="./atlas.js" type="module"></script>
+</head>
+<body>
+  <a class="skip" href="#catalogue">Skip to catalogue</a>
+  <header class="site-header">
+    <a href="./" class="brand"><span class="brand-icon" aria-hidden="true">M</span><span>Mali Knowledge Hub</span></a>
+    <nav aria-label="Atlas sections"><a href="#overview">Overview</a><a href="#catalogue">Catalogue</a></nav>
+    <span class="release">V3.1</span>
+  </header>
+  <main>
+    <section class="hero" id="overview" aria-labelledby="title">
+      <div>
+        <h1 id="title">Knowledge Atlas</h1>
+        <p class="hero-description">Explore the sources published in MKH, what each edition contains, and where access or verification is incomplete.</p>
+        <a class="primary-link" href="#catalogue">Explore the catalogue <span aria-hidden="true">↓</span></a>
+      </div>
+      <aside class="integration" aria-labelledby="integration-title">
+        <p id="integration-title" class="eyebrow">Integration status</p>
+        <div class="integration-total"><strong id="source-total">—</strong><span>published entries</span></div>
+        <div id="status-bar" class="status-bar" aria-hidden="true"></div>
+        <div class="legend" id="status-legend"></div>
+        <p class="audit-date" id="audit-date"></p>
+      </aside>
+    </section>
+    <div class="body-wrap" id="atlas-body" aria-busy="true">
+      <div id="load-error" class="error-message" role="status" hidden>Catalogue unavailable. <button id="retry" type="button">Try again</button></div>
+      <section class="pillars-section" aria-labelledby="pillars-title">
+        <div class="section-title">
+          <div><p class="eyebrow">Round 3 taxonomy</p><h2 id="pillars-title">Five knowledge pillars</h2></div>
+          <button id="all-pillars" type="button" class="quiet-button">Show all pillars</button>
+        </div>
+        <div id="pillars" class="pillar-grid" role="group" aria-label="Filter by pillar"></div>
+        <div id="category-panel" class="category-panel" hidden>
+          <h3 id="category-title">Categories</h3>
+          <div id="categories" class="category-grid" role="group" aria-labelledby="category-title"></div>
+        </div>
+      </section>
+      <section id="catalogue" class="catalogue" aria-labelledby="catalogue-title">
+        <div class="section-title">
+          <div><p class="eyebrow">Published in V3.1</p><h2 id="catalogue-title">Source catalogue</h2></div>
+          <button id="reset" type="button" class="quiet-button">Clear filters</button>
+        </div>
+        <form class="filters" id="filters" role="search">
+          <label class="search-field" for="search">Search sources
+            <input type="search" id="search" placeholder="Title, institution, subject or ID" autocomplete="off">
+          </label>
+          <label for="institution">Institution<select id="institution"><option value="">All institutions</option></select></label>
+          <label for="integration-filter">Integration<select id="integration-filter"><option value="">All statuses</option></select></label>
+          <label for="sort">Sort by<select id="sort"><option value="title">Title A–Z</option><option value="date">Latest publication</option></select></label>
+        </form>
+        <div class="results-meta"><p id="result-count" role="status">Loading published sources…</p><span>Entries can appear in more than one pillar.</span></div>
+        <div class="table-shell">
+          <table>
+            <thead><tr><th scope="col">Source</th><th scope="col">Institution</th><th scope="col">Publication / edition</th><th scope="col">Integration</th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+          <div id="empty" class="empty" hidden><h3>No matching sources</h3><p>Try another category or clear a filter.</p></div>
+        </div>
+        <nav class="pagination" aria-label="Catalogue pages"><button type="button" id="prev">Previous</button><span id="page-label"></span><button type="button" id="next">Next</button></nav>
+      </section>
+      <footer><span>Mali Knowledge Hub · Knowledge Atlas</span><span>Read-only view of the published V3.1 catalogue</span></footer>
+    </div>
+  </main>
+  <dialog id="source-detail" aria-labelledby="source-title">
+    <div class="dialog-bar"><span class="eyebrow">Catalogue record</span><button type="button" id="close-detail" aria-label="Close source">×</button></div>
+    <div id="detail-body"></div>
+  </dialog>
+</body>
+</html>

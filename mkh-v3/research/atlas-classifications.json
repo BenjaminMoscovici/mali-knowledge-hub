@@ -1,0 +1,14 @@
+{
+  "mli-inv-000333": {
+    "categories": ["C08"],
+    "basis": "Atlas classification from the published daily meteorology dataset. Round 3 has no linked source family."
+  },
+  "r3-dnat": {
+    "categories": ["C06"],
+    "basis": "Atlas classification from the published health infrastructure atlas. Round 3 has no linked source family."
+  },
+  "r3-vision": {
+    "categories": ["C03"],
+    "basis": "Atlas classification from the published national strategic vision. Round 3 has no linked source family."
+  }
+}

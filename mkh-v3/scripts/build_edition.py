@@ -5,11 +5,11 @@ from contextlib import closing
 import csv
 import hashlib
 import io
+from itertools import groupby
 import json
 import math
 from pathlib import Path
 import re
-import signal
 import sys
 import tempfile
 import unicodedata
@@ -120,13 +120,27 @@ class Package:
                                             *(f["name"] for f in profile["fields"])], rows, None)
         unresolved = sum(item["engine_disagreements"] + item["parse_rejections"] for item in checks)
         row_count = sum(item["verified_rows"] for item in checks)
-        if profile.get("expected_rows", row_count) != row_count or profile.get("expected_pages", len(checks)) != len(checks):
-            raise ValueError("The reviewed layout did not reproduce the expected page and row counts")
+        anchored = [item for item in checks if item["status"] == "header"]
+        header_rows = sum(item["verified_rows"] for item in anchored)
+        # Earlier receipts pin the reviewed header scope, not the complete PDF.
+        if (profile.get("expected_rows", header_rows) != header_rows
+                or profile.get("expected_pages", len(anchored)) != len(anchored)):
+            raise ValueError("The reviewed header scope did not reproduce its expected page and row counts")
+        admitted = [item for item in checks if item["status"] in {"header", "continuation"}]
+        held = sum(item["held_rows"] for item in checks)
         self.tables[-1]["verification"] = {
-            "method": "Independent PDF layout and coordinate text agreement for each published row",
-            "pages_checked": len(checks), "verified_rows": row_count, "unresolved_rows": unresolved,
-            "first_pdf_page": checks[0]["page"], "last_pdf_page": checks[-1]["page"],
+            "method": "Whole-PDF page inventory and two-engine reconciliation of published rows",
+            "physical_pages_checked": len(checks), "pages_checked": len(admitted),
+            "header_pages": len(anchored), "continuation_pages": len(admitted) - len(anchored),
+            "verified_rows": row_count, "held_rows": held, "unresolved_rows": unresolved,
+            "first_pdf_page": admitted[0]["page"], "last_pdf_page": admitted[-1]["page"],
+            "page_inventory": [
+                {"status": group[0]["status"], "first": group[0]["page"], "last": group[-1]["page"]}
+                for group in (list(pages) for _, pages in groupby(checks, key=lambda item: item["status"]))
+            ],
         }
+        if held:
+            self.gaps.append(f"{held} matching rows on pages outside an anchored reviewed table were held for review.")
         if unresolved:
             self.gaps.append(f"{unresolved} candidate rows were held because parsing or cross-engine checks did not agree.")
 
@@ -148,7 +162,8 @@ class Package:
                     values = [label, *row]
                     if numeric_fields:
                         try:
-                            numeric = field_value(row[-1], {"type": "decimal", "decimal_separator": decimal_separator})
+                            numeric = (None if "\n" in row[-1] else
+                                       field_value(row[-1], {"type": "decimal", "decimal_separator": decimal_separator}))
                         except ValueError:
                             numeric = None
                         notation = ("percent" if row[-1].endswith("%") else "number") if numeric is not None else None
@@ -167,7 +182,7 @@ class Package:
         if gaps:
             self.gaps.append(f"{len(gaps)} additional page or table gaps are listed in the coverage inventory.")
             self.attachments.extend({"name": gap, "status": "unverified"} for gap in gaps)
-        self.gaps.append("Only verified cells from detected numeric grids are included. Table row and column refer to the original page layout.")
+        self.gaps.append("Only reconciled cells from detected grids are included. Table row and column refer to the original page layout.")
 
     def csv(self, label, raw, suffix):
         text = raw.decode("utf-8-sig")
@@ -269,33 +284,18 @@ class Package:
 
     def pdf_tables(self, raw):
         import fitz
-        expired = False
-        def timed_out(signum, frame):
-            nonlocal expired
-            expired = True
-            raise TimeoutError("PDF table detection reached its processing limit")
-        previous = signal.signal(signal.SIGALRM, timed_out)
+        from subprocess import SubprocessError
+        from scripts.pdf_grid import extract
+        try:
+            tables, gaps = extract(raw, include_text=True, require_tables=False)
+        except (ValueError, SubprocessError) as exc:
+            self.gaps.append(f"PDF grids could not be reconciled: {str(exc)[:330]}")
+        else:
+            if tables:
+                self.store_verified_grids(tables, gaps)
+            else:
+                self.attachments.extend({"name": gap, "status": "unverified"} for gap in gaps)
         with fitz.open(stream=raw, filetype="pdf") as doc:
-            last_checked = 0
-            try:
-                signal.alarm(8)
-                for page in doc:
-                    found = page.find_tables()
-                    if expired:
-                        raise TimeoutError("PDF table detection reached its processing limit")
-                    if found is None:
-                        self.gaps.append(f"PDF page {page.number + 1} could not be checked for structured tables.")
-                        continue
-                    for i, table in enumerate(found.tables, 1):
-                        values = table.extract()
-                        if values:
-                            self.store_table(f"PDF p. {page.number + 1} table {i}", values[0], enumerate(values[1:], 2))
-                    last_checked = page.number + 1
-            except TimeoutError:
-                self.gaps.append(f"PDF table detection reached its processing limit after page {last_checked} of {len(doc)}.")
-            finally:
-                signal.alarm(0)
-                signal.signal(signal.SIGALRM, previous)
             self.attachments.extend({"name": name, "status": "original_only"} for name in doc.embfile_names())
         self.gaps.append("Automatic PDF text and table extraction does not establish complete visual or table-layout fidelity. Check the original pages and annexes.")
 

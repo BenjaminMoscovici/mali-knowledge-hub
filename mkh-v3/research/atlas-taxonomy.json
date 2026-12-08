@@ -1,0 +1,2958 @@
+{
+  "catalogue_sha256": "d60cc8f82bfe512a19fb28df33e15ada7c144bce44104fa5a5b248d86c1adbe4",
+  "pillars": [
+    {
+      "id": "P1",
+      "label": "Understanding Mali"
+    },
+    {
+      "id": "P2",
+      "label": "Understanding Needs"
+    },
+    {
+      "id": "P3",
+      "label": "Actors & Interventions"
+    },
+    {
+      "id": "P4",
+      "label": "Results & Lessons"
+    },
+    {
+      "id": "P5",
+      "label": "Coordination"
+    }
+  ],
+  "categories": [
+    {
+      "id": "C01",
+      "pillar": "P1",
+      "label": "Government & Institutions"
+    },
+    {
+      "id": "C02",
+      "pillar": "P1",
+      "label": "Legal & Regulatory Framework"
+    },
+    {
+      "id": "C03",
+      "pillar": "P1",
+      "label": "Policies, Strategies & Planning"
+    },
+    {
+      "id": "C04",
+      "pillar": "P1",
+      "label": "Geography & Population"
+    },
+    {
+      "id": "C05",
+      "pillar": "P1",
+      "label": "Economy & Public Finance"
+    },
+    {
+      "id": "C06",
+      "pillar": "P1",
+      "label": "Infrastructure & Public Services"
+    },
+    {
+      "id": "C07",
+      "pillar": "P1",
+      "label": "Agriculture & Natural Resources"
+    },
+    {
+      "id": "C08",
+      "pillar": "P1",
+      "label": "Climate & Environment"
+    },
+    {
+      "id": "C09",
+      "pillar": "P2",
+      "label": "Humanitarian Needs"
+    },
+    {
+      "id": "C10",
+      "pillar": "P2",
+      "label": "Development Needs"
+    },
+    {
+      "id": "C11",
+      "pillar": "P3",
+      "label": "Multilateral Organizations"
+    },
+    {
+      "id": "C12",
+      "pillar": "P3",
+      "label": "Bilateral Development Cooperation"
+    },
+    {
+      "id": "C13",
+      "pillar": "P3",
+      "label": "International NGOs"
+    },
+    {
+      "id": "C14",
+      "pillar": "P3",
+      "label": "National NGOs & Civil Society"
+    },
+    {
+      "id": "C15",
+      "pillar": "P3",
+      "label": "Government Programmes & Projects"
+    },
+    {
+      "id": "C16",
+      "pillar": "P3",
+      "label": "Cross-Actor Interventions & Financing"
+    },
+    {
+      "id": "C17",
+      "pillar": "P4",
+      "label": "Monitoring & Performance"
+    },
+    {
+      "id": "C18",
+      "pillar": "P4",
+      "label": "Evaluations & Impact"
+    },
+    {
+      "id": "C19",
+      "pillar": "P4",
+      "label": "Audits & Accountability"
+    },
+    {
+      "id": "C20",
+      "pillar": "P4",
+      "label": "Lessons Learned & Recommendations"
+    },
+    {
+      "id": "C21",
+      "pillar": "P4",
+      "label": "Research & Evidence Synthesis"
+    },
+    {
+      "id": "C22",
+      "pillar": "P5",
+      "label": "Coordination Structures & Mandates"
+    },
+    {
+      "id": "C23",
+      "pillar": "P5",
+      "label": "Coordination Decisions & Outputs"
+    }
+  ],
+  "sources": {
+    "mli-dtm-round83-regional-idps": {
+      "logical_source_id": "DTM",
+      "categories": [
+        "C09"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "V3VER-2a9ae5b274c8a795",
+        "title": "DTM Mali Baseline Assessment Round 83",
+        "edition": "Round 83 September 2025",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "2025-09-01 to 2025-09-30 in this release",
+        "format": "XLSX",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "International Organization for Migration (IOM)",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [],
+      "related_editions": []
+    },
+    "mli-ch-late2025": {
+      "logical_source_id": "CH",
+      "categories": [
+        "C09"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "V3VER-4075c2410289da9c",
+        "title": "Mali Cadre Harmonise — late-2025 analysis / June-August 2026 projection",
+        "edition": "2025 Sep-Dec exercise",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "September–December 2025 (current to the exercise), June–August 2026 (projection)",
+        "format": "XLSX",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "CILSS",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [],
+      "related_editions": []
+    },
+    "mli-dgb-execution-2026-s1": {
+      "logical_source_id": "EXEC",
+      "categories": [
+        "C05"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "V3VER-c9728f32ff2a25e8",
+        "title": "Mali · Exécution du budget général au 30 juin 2026",
+        "edition": "H1 2026 · publié le 14 août 2026",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "End-June 2026, with same-date comparisons for 2024 and 2025",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "DGB",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [],
+      "related_editions": []
+    },
+    "mli-chirps-rainfall": {
+      "logical_source_id": "CHIRPS",
+      "categories": [
+        "C08"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-6b4037f5abba2fa4",
+        "title": "Mali: Rainfall Indicators at Subnational Level",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "CSV",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "CHIRPS",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [
+        {
+          "id": "13.06",
+          "label": "Time-series datasets"
+        },
+        {
+          "id": "17.06",
+          "label": "Climate observations"
+        }
+      ],
+      "related_editions": []
+    },
+    "mli-cod-ab": {
+      "logical_source_id": "COD",
+      "categories": [
+        "C04"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-031e39064981e7ac",
+        "title": "Mali COD-AB v03 — GeoJSON administrative geometries",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "2025 boundaries",
+        "format": "GeoJSON (ZIP)",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "OCHA Field Information Services Section (FISS)",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [
+        {
+          "id": "17.01",
+          "label": "Administrative boundaries"
+        }
+      ],
+      "related_editions": []
+    },
+    "mli-fao-country-programme-evaluation": {
+      "logical_source_id": "MASTER-6a982487f901ed26",
+      "categories": [
+        "C11",
+        "C18"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "REL-e0940e10ec4b98d1",
+        "title": "Country Programme Evaluation of FAO in Mali",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "FAO Office of Evaluation",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [
+        {
+          "id": "10.01",
+          "label": "Baseline evaluations"
+        }
+      ],
+      "related_editions": []
+    },
+    "mli-eu-current-overview": {
+      "logical_source_id": "EUPROG",
+      "categories": [
+        "C11"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "REL-96c43f49e9c5f5af",
+        "title": "EU • Mali partnership and programming",
+        "edition": "Reference identified in Source Map",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "EU",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [],
+      "related_editions": []
+    },
+    "mli-finance-law-2026": {
+      "logical_source_id": "FOUND-7c805c41dadd4aad",
+      "categories": [
+        "C05"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-3afb241b52d93b6f",
+        "title": "Loi n°2025-056 du 18 décembre 2025 portant loi de finances pour l’exercice 2026",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": "fr"
+      },
+      "institutions": [],
+      "document_types": [
+        {
+          "id": "15.01",
+          "label": "Government budgets"
+        }
+      ],
+      "related_editions": []
+    },
+    "mli-eu-original-programming": {
+      "logical_source_id": "R2-fd5d95ff24289882",
+      "categories": [
+        "C11"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "R2V-f72f580be78d9f97",
+        "title": "Programme indicatif pluriannuel 2021–2027 pour le Mali",
+        "edition": "Programme indicatif pluriannuel 2021–2027 pour le Mali",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "2021–2027",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "European Commission",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [],
+      "related_editions": [
+        {
+          "id": "R3V-8d3dd9cd8ed97a",
+          "title": "Addendum No. 1, Mali",
+          "edition": null,
+          "publication_date": null,
+          "reference_period": "2020–2024",
+          "format": "PDF",
+          "version_status": "unknown"
+        }
+      ]
+    },
+    "mli-eu-joint-programming-addendum": {
+      "logical_source_id": "R2-fd5d95ff24289882",
+      "categories": [
+        "C11"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "R3V-8d3dd9cd8ed97a",
+        "title": "Addendum No. 1, Mali",
+        "edition": null,
+        "publication_date": null,
+        "effective_date": null,
+        "reference_period": "2020–2024",
+        "format": "PDF",
+        "language": "fr"
+      },
+      "institutions": [
+        {
+          "name": "European Commission",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [],
+      "related_editions": [
+        {
+          "id": "R2V-f72f580be78d9f97",
+          "title": "Programme indicatif pluriannuel 2021–2027 pour le Mali",
+          "edition": "Programme indicatif pluriannuel 2021–2027 pour le Mali",
+          "publication_date": "",
+          "reference_period": "2021–2027",
+          "format": "PDF",
+          "version_status": "amended"
+        }
+      ]
+    },
+    "mli-instat-localities-2023-nov2026": {
+      "logical_source_id": "SER-a6de3c27184fd2fe",
+      "categories": [
+        "C04"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-4950aaa945a1b5a9",
+        "title": "Répertoire des localités du Mali en 2023 (villages, fractions et quartiers)",
+        "edition": "Novembre 2026",
+        "publication_date": "2026-11",
+        "effective_date": "",
+        "reference_period": "2023 administrative frame; derived from RGPH5",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "INSTAT/BCR",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [
+        {
+          "id": "13.01",
+          "label": "Population censuses"
+        },
+        {
+          "id": "17.02",
+          "label": "Settlement and locality gazetteers"
+        }
+      ],
+      "related_editions": [
+        {
+          "id": "REL-e5fe560d2b665098",
+          "title": "Répertoire des localités du Mali en 2023 — janvier 2026",
+          "edition": "Répertoire des localités du Mali en 2023 — janvier 2026",
+          "publication_date": "2026-01",
+          "reference_period": "",
+          "format": "PDF",
+          "version_status": "historical"
+        }
+      ]
+    },
+    "mli-iati-worldbank": {
+      "logical_source_id": "IATI",
+      "categories": [
+        "C14",
+        "C16"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "V3VER-658646c39c168df4",
+        "title": "Mali IATI — World Bank publisher 44000 activity subset",
+        "edition": "HDX export updated 2026-10-02T12:27:47.776977",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "2026-10-02 to 2026-10-02",
+        "format": "CSV",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "International Aid Transparency Initiative",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [
+        {
+          "id": "14.04",
+          "label": "Activity databases"
+        },
+        {
+          "id": "15.04",
+          "label": "Development assistance (ODA)"
+        }
+      ],
+      "related_editions": []
+    },
+    "mli-fts-requirements-funding": {
+      "logical_source_id": "FTS",
+      "categories": [
+        "C16"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "V3VER-bfcf1873a427b910",
+        "title": "Mali FTS plan requirements and reported funding",
+        "edition": "FTS export updated 2026-10-02T05:04:57.108364",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "2001-01-01 to 2029-12-31",
+        "format": "CSV",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "OCHA",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [],
+      "related_editions": []
+    },
+    "mli-ieg-p160641": {
+      "logical_source_id": "IEG",
+      "categories": [
+        "C18",
+        "C20"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "V3VER-7aa2dae9ace93cfb",
+        "title": "IEG PADEL-Mali P160641 — selected evaluation findings",
+        "edition": "ICRR0024442; reviewed 2025-06-10",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "2018-02-28 to 2024-06-28",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "World Bank IEG",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [],
+      "related_editions": []
+    },
+    "mli-ieg-p144442": {
+      "logical_source_id": "IEG",
+      "categories": [
+        "C18",
+        "C20"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "V3VER-fc3626a6c13221b1",
+        "title": "IEG P144442 — small historical findings collection",
+        "edition": "ICRR0023565; project 2013–2022; document publication date unverified",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "2013-12-06 to 2022-12-31",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "World Bank IEG",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [],
+      "related_editions": []
+    },
+    "mli-inv-000333": {
+      "logical_source_id": "POWER",
+      "categories": [
+        "C08"
+      ],
+      "classification_basis": "Atlas classification from the published daily meteorology dataset. Round 3 has no linked source family.",
+      "anchor": {
+        "id": "VER-7fc156ffe9e49ab0",
+        "title": "NASA POWER — daily meteorology at Bamako-area grid point",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "2024",
+        "format": "JSON API",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "NASA POWER",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [
+        {
+          "id": "17.06",
+          "label": "Climate observations"
+        }
+      ],
+      "related_editions": []
+    },
+    "mli-inv-000124": {
+      "logical_source_id": "COD",
+      "categories": [
+        "C04"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-c6084bdf8c68f9f3",
+        "title": "Mali COD-AB v03 — administrative codes workbook",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "2025 boundary vintage",
+        "format": "XLSX",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "OCHA Field Information Services Section (FISS)",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [
+        {
+          "id": "17.01",
+          "label": "Administrative boundaries"
+        }
+      ],
+      "related_editions": []
+    },
+    "mli-inv-000123": {
+      "logical_source_id": "WORLDPOP",
+      "categories": [
+        "C04"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "REL-146288f841570fd7",
+        "title": "WorldPop :: Population Counts",
+        "edition": "Reference identified in Source Map",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "WorldPop",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [],
+      "related_editions": []
+    },
+    "mli-instat-rgph5-global-2022": {
+      "logical_source_id": "SRC-d26a17911c979c93",
+      "categories": [
+        "C04"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-d26a17911c979c93",
+        "title": "Rapport préliminaire – Résultats globaux du RGPH5",
+        "edition": "November 2023",
+        "publication_date": "2023-11",
+        "effective_date": "",
+        "reference_period": "2022",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "INSTAT/BCR",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [
+        {
+          "id": "13.01",
+          "label": "Population censuses"
+        }
+      ],
+      "related_editions": []
+    },
+    "mli-inv-000125": {
+      "logical_source_id": "HDX",
+      "categories": [
+        "C08"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-5a751be2c913a7d3",
+        "title": "Mali COD-PS — 2018 commune population projections",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "2018 projection from RGPH 2009",
+        "format": "CSV",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "HDX",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [
+        {
+          "id": "07.01",
+          "label": "Humanitarian needs assessments"
+        },
+        {
+          "id": "13.06",
+          "label": "Time-series datasets"
+        },
+        {
+          "id": "16.02",
+          "label": "Health facility registries"
+        },
+        {
+          "id": "16.05",
+          "label": "Transport networks"
+        },
+        {
+          "id": "17.02",
+          "label": "Settlement and locality gazetteers"
+        },
+        {
+          "id": "17.05",
+          "label": "Hydrology"
+        },
+        {
+          "id": "17.07",
+          "label": "Environmental monitoring"
+        },
+        {
+          "id": "18.01",
+          "label": "Disaster event records"
+        },
+        {
+          "id": "18.05",
+          "label": "Climate hazard events"
+        }
+      ],
+      "related_editions": []
+    },
+    "mli-inv-000614": {
+      "logical_source_id": "SRC-1ea44df0106777e7",
+      "categories": [
+        "C02"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-1ea44df0106777e7",
+        "title": "Loi n°2023-007 portant création des collectivités territoriales en République du Mali",
+        "edition": "2023-03-13",
+        "publication_date": "2023-03-13",
+        "effective_date": "",
+        "reference_period": "2023 reform",
+        "format": "PDF",
+        "language": "fr"
+      },
+      "institutions": [
+        {
+          "name": "République du Mali / DNAT",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [
+        {
+          "id": "01.02",
+          "label": "Laws and legal codes"
+        }
+      ],
+      "related_editions": []
+    },
+    "mli-ocha-3w-2026-q1-regional": {
+      "logical_source_id": "OCHA3W",
+      "categories": [
+        "C16"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "V3VER-e564b0950b374a69",
+        "title": "MALI 3W_Q1_2026",
+        "edition": "Q1 2026",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "2026-01-01 to 2026-03-31 in this release",
+        "format": "XLSX",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "OCHA Mali",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [],
+      "related_editions": []
+    },
+    "mli-inv-000335": {
+      "logical_source_id": "WDI",
+      "categories": [
+        "C07"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-5f9796de3e7c4504",
+        "title": "WDI Mali — Renewable energy consumption (% of total final energy consumption)",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "1990–2022",
+        "format": "JSON API",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "World Bank",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [
+        {
+          "id": "13.05",
+          "label": "Indicator databases"
+        }
+      ],
+      "related_editions": []
+    },
+    "mli-inv-000734": {
+      "logical_source_id": "GOVLAW",
+      "categories": [
+        "C01",
+        "C02"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-fe8d2aa575279504",
+        "title": "Journal officiel du Mali — 2026, n° spécial 10",
+        "edition": "2026-10-20",
+        "publication_date": "2026-10-20",
+        "effective_date": "",
+        "reference_period": "2026",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "SGG",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [
+        {
+          "id": "19.01",
+          "label": "Institutional mandates"
+        }
+      ],
+      "related_editions": []
+    },
+    "mli-inv-000334": {
+      "logical_source_id": "WDI",
+      "categories": [
+        "C07"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-41823308e875708e",
+        "title": "WDI Mali — Arable land (% of land area)",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "1961–2024",
+        "format": "JSON API",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "World Bank",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [
+        {
+          "id": "13.05",
+          "label": "Indicator databases"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-audit": {
+      "logical_source_id": "AUDIT",
+      "categories": [
+        "C19",
+        "C20"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-74747ec8248a0538",
+        "title": "GESTION DE LA COMMUNE URBAINE DE KATI SUIVI DES RECOMMANDATIONS — 2026-10",
+        "edition": "2026-10",
+        "publication_date": "2026-10",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "Bureau du Vérificateur Général",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [
+        {
+          "id": "09.02",
+          "label": "Annual reports"
+        },
+        {
+          "id": "10.06",
+          "label": "Independent reviews"
+        },
+        {
+          "id": "11.03",
+          "label": "Evaluation recommendations"
+        },
+        {
+          "id": "15.04",
+          "label": "Development assistance (ODA)"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-cabinet": {
+      "logical_source_id": "CABINET",
+      "categories": [
+        "C01"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "REL-acd632d728411ea9",
+        "title": "Gouvernement - Primature",
+        "edition": "Reference identified in Source Map",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "Primature",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [],
+      "related_editions": []
+    },
+    "mli-wfp-market-prices": {
+      "logical_source_id": "PRICES",
+      "categories": [
+        "C07"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "REL-15711b40abda729d",
+        "title": "WFP • market price database",
+        "edition": "Reference identified in Source Map",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "WFP - World Food Programme",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [],
+      "related_editions": []
+    },
+    "r3-budget": {
+      "logical_source_id": "BUDGET",
+      "categories": [
+        "C03",
+        "C05",
+        "C15"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "REL-fa1bd65fc02235a4",
+        "title": "MEF/DGB • budget laws and performance annexes",
+        "edition": "Reference identified in Source Map",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "MEF/DGB",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [],
+      "related_editions": []
+    },
+    "mli-world-bank-v3": {
+      "logical_source_id": "WBPROJECT",
+      "categories": [
+        "C11"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "V3VER-72deb45760b5ec61",
+        "title": "World Bank Projects and Operations — exact Mali country profiles",
+        "edition": "v3 API snapshot 2026-10-02",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "2026-10-02 to 2026-10-02",
+        "format": "",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "World Bank",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [],
+      "related_editions": []
+    },
+    "r3-dnat": {
+      "logical_source_id": "DNAT",
+      "categories": [
+        "C06"
+      ],
+      "classification_basis": "Atlas classification from the published health infrastructure atlas. Round 3 has no linked source family.",
+      "anchor": {
+        "id": "REL-0de7ab7108b974b3",
+        "title": "Documents - DNAT",
+        "edition": "Reference identified in Source Map",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "DNAT",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [],
+      "related_editions": []
+    },
+    "r3-fao-ipon": {
+      "logical_source_id": "IRRIG",
+      "categories": [
+        "C07"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "REL-7650fb8f3b255991",
+        "title": "IPON – Irrigation Performance of Office du Niger",
+        "edition": "Reference identified in Source Map",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "FAO WaPOR / Office du Niger irrigation performance",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [],
+      "related_editions": []
+    },
+    "r3-court": {
+      "logical_source_id": "COURT",
+      "categories": [
+        "C19"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "REL-d5227b032aa5bb4b",
+        "title": "Rapport annuel – Section des Comptes de la Cour Suprême du Mali",
+        "edition": "Reference identified in Source Map",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "Section des comptes",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [],
+      "related_editions": []
+    },
+    "r3-canada-kenieba": {
+      "logical_source_id": "R2-f2b3f4df0b9107fb",
+      "categories": [
+        "C12"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "R2V-8b64c171a567347f",
+        "title": "Women and Children from Artisanal Mining Communities",
+        "edition": "P008246001",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "Publisher catalogue / web record",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "Global Affairs Canada",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [],
+      "related_editions": []
+    },
+    "r3-found-065813753f8072dd": {
+      "logical_source_id": "FOUND-065813753f8072dd",
+      "categories": [
+        "C02"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-d23e8a39ba1ed782",
+        "title": "Code des investissements 2012",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [],
+      "document_types": [
+        {
+          "id": "01.02",
+          "label": "Laws and legal codes"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-077f8afb131b84d3": {
+      "logical_source_id": "FOUND-077f8afb131b84d3",
+      "categories": [
+        "C02"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-f11a0db566ae429b",
+        "title": "Loi n°05-041 du 22 juillet 2005 portant principes de classement des routes",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": "fr"
+      },
+      "institutions": [],
+      "document_types": [
+        {
+          "id": "01.02",
+          "label": "Laws and legal codes"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-0d8b5041cec6349b": {
+      "logical_source_id": "FOUND-0d8b5041cec6349b",
+      "categories": [
+        "C03"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-8716b8066d254579",
+        "title": "Schéma régional d’aménagement du territoire — Tombouctou",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "Assemblée régionale de Tombouctou / DNAT",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [
+        {
+          "id": "03.03",
+          "label": "Regional and local strategies"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-143b151d6befade5": {
+      "logical_source_id": "FOUND-143b151d6befade5",
+      "categories": [
+        "C03"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-9091b51762587246",
+        "title": "Schéma régional d’aménagement du territoire — Mopti",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "Assemblée régionale de Mopti / DNAT",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [
+        {
+          "id": "03.03",
+          "label": "Regional and local strategies"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-1c6a4bedef500c7b": {
+      "logical_source_id": "FOUND-1c6a4bedef500c7b",
+      "categories": [
+        "C02"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-85d64fcaaf11bfe2",
+        "title": "Loi n°01-004 du 27 février 2001 portant Charte pastorale du Mali",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": "fr"
+      },
+      "institutions": [],
+      "document_types": [
+        {
+          "id": "01.02",
+          "label": "Laws and legal codes"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-16d62f2a060696e4": {
+      "logical_source_id": "FOUND-16d62f2a060696e4",
+      "categories": [
+        "C03"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-54461098d08c8355",
+        "title": "Politique Nationale de l’Eau",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [],
+      "document_types": [
+        {
+          "id": "02.02",
+          "label": "Sectoral policy frameworks"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-254dd3d64feab9ee": {
+      "logical_source_id": "FOUND-254dd3d64feab9ee",
+      "categories": [
+        "C02"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-5c18b3a34cd994b0",
+        "title": "Loi n°99-046 du 28 décembre 1999 portant loi d’orientation sur l’éducation",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": "fr"
+      },
+      "institutions": [],
+      "document_types": [
+        {
+          "id": "01.02",
+          "label": "Laws and legal codes"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-23944a628996ea2e": {
+      "logical_source_id": "FOUND-23944a628996ea2e",
+      "categories": [
+        "C02"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-3da62d36e7c65a91",
+        "title": "Code de prévoyance sociale 1999 (consolidé 2006)",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [],
+      "document_types": [
+        {
+          "id": "01.02",
+          "label": "Laws and legal codes"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-34ec33d5e3cddffd": {
+      "logical_source_id": "FOUND-34ec33d5e3cddffd",
+      "categories": [
+        "C02"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-c8d56765fe449e38",
+        "title": "Code des hydrocarbures 2015",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [],
+      "document_types": [
+        {
+          "id": "01.02",
+          "label": "Laws and legal codes"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-33333ccd1c65c8b1": {
+      "logical_source_id": "FOUND-33333ccd1c65c8b1",
+      "categories": [
+        "C02"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-2351d49639748f44",
+        "title": "Loi n°02-049 du 22 juillet 2002 portant loi d’orientation sur la santé",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": "fr"
+      },
+      "institutions": [],
+      "document_types": [
+        {
+          "id": "01.02",
+          "label": "Laws and legal codes"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-20ca4e8336ad0839": {
+      "logical_source_id": "FOUND-20ca4e8336ad0839",
+      "categories": [
+        "C03"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-b77afb9cb1146e9d",
+        "title": "Politique énergétique nationale",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "2006",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [],
+      "document_types": [
+        {
+          "id": "02.02",
+          "label": "Sectoral policy frameworks"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-353ab29b54bca8ba": {
+      "logical_source_id": "FOUND-353ab29b54bca8ba",
+      "categories": [
+        "C02"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-52c08545a80a708b",
+        "title": "Ordonnance n°2020-014/PT-RM du 24 décembre 2020 portant loi domaniale et foncière",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": "fr"
+      },
+      "institutions": [],
+      "document_types": [
+        {
+          "id": "01.04",
+          "label": "Ordinances"
+        }
+      ],
+      "related_editions": [
+        {
+          "id": "REL-b1b0a9aa15a445c3",
+          "title": "Modification de l’ordonnance n°2020-014/PT-RM portant loi domaniale et foncière",
+          "edition": "Modification de l’ordonnance n°2020-014/PT-RM portant loi domaniale et foncière",
+          "publication_date": "",
+          "reference_period": "",
+          "format": "PDF",
+          "version_status": "unknown"
+        }
+      ]
+    },
+    "r3-found-3e9bf72dfa1473b9": {
+      "logical_source_id": "FOUND-3e9bf72dfa1473b9",
+      "categories": [
+        "C02"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-cb226e3610fdbcb4",
+        "title": "Loi n°2024-027 du 13 décembre 2024 portant Code pénal",
+        "edition": "",
+        "publication_date": "2024-12-13",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": "fr"
+      },
+      "institutions": [
+        {
+          "name": "Secrétariat général du Gouvernement du Mali",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [
+        {
+          "id": "01.02",
+          "label": "Laws and legal codes"
+        }
+      ],
+      "related_editions": [
+        {
+          "id": "REL-667a47fe4481f217",
+          "title": "Loi n° 01-079 du 20 août 2001 portant Code pénal",
+          "edition": "Loi n° 01-079 du 20 août 2001 portant Code pénal",
+          "publication_date": "",
+          "reference_period": "",
+          "format": "PDF",
+          "version_status": "repealed"
+        }
+      ]
+    },
+    "r3-found-3f0c17df7b68f15d": {
+      "logical_source_id": "FOUND-3f0c17df7b68f15d",
+      "categories": [
+        "C02"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-ee8315505f84fe0c",
+        "title": "Loi n°2023-005 du 13 mars 2023 portant statut particulier du District de Bamako",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": "fr"
+      },
+      "institutions": [],
+      "document_types": [
+        {
+          "id": "01.02",
+          "label": "Laws and legal codes"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-3fce00aa4b8de8be": {
+      "logical_source_id": "FOUND-3fce00aa4b8de8be",
+      "categories": [
+        "C03"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-2c4bc6a5118ece2d",
+        "title": "Politique Nationale de Sécurité Alimentaire et Nutritionnelle (PolNSAN)",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [],
+      "document_types": [
+        {
+          "id": "02.02",
+          "label": "Sectoral policy frameworks"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-366d3a4ba2cf18b3": {
+      "logical_source_id": "FOUND-366d3a4ba2cf18b3",
+      "categories": [
+        "C03"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-3647b326657e3750",
+        "title": "Déclaration de politique de lutte contre le VIH/SIDA au Mali",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [],
+      "document_types": [
+        {
+          "id": "02.02",
+          "label": "Sectoral policy frameworks"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-46d04b3166281bdc": {
+      "logical_source_id": "FOUND-46d04b3166281bdc",
+      "categories": [
+        "C02"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-60b71956976ef4d9",
+        "title": "Loi n°2016-005 régissant les statistiques publiques",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [],
+      "document_types": [
+        {
+          "id": "01.02",
+          "label": "Laws and legal codes"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-4303badbfe1927e7": {
+      "logical_source_id": "FOUND-4303badbfe1927e7",
+      "categories": [
+        "C03"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-8807b33128194f94",
+        "title": "Schéma régional d’aménagement du territoire — Kidal",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "Assemblée régionale de Kidal / DNAT",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [
+        {
+          "id": "03.03",
+          "label": "Regional and local strategies"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-56678bbf19e690ef": {
+      "logical_source_id": "FOUND-56678bbf19e690ef",
+      "categories": [
+        "C02"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-32305c6099ccdc22",
+        "title": "Code des personnes et de la famille 2011",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [],
+      "document_types": [
+        {
+          "id": "01.02",
+          "label": "Laws and legal codes"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-4b8b30cbea28dc70": {
+      "logical_source_id": "FOUND-4b8b30cbea28dc70",
+      "categories": [
+        "C03"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-20d66b9964c6eeae",
+        "title": "Schéma régional d’aménagement du territoire — Koulikoro",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "Assemblée régionale de Koulikoro / DNAT",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [
+        {
+          "id": "03.03",
+          "label": "Regional and local strategies"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-5b47e3790b3dbae1": {
+      "logical_source_id": "FOUND-5b47e3790b3dbae1",
+      "categories": [
+        "C02"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-ce27168f97355f2d",
+        "title": "Code des obligations 1987",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [],
+      "document_types": [
+        {
+          "id": "01.02",
+          "label": "Laws and legal codes"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-6c1f87846b919f21": {
+      "logical_source_id": "FOUND-6c1f87846b919f21",
+      "categories": [
+        "C02"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-6989c479decee601",
+        "title": "Loi n°2022-013 du 23 juin 2022 portant Code des douanes de la République du Mali",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "",
+        "language": "fr"
+      },
+      "institutions": [],
+      "document_types": [
+        {
+          "id": "01.02",
+          "label": "Laws and legal codes"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-6d4982cbb1f73005": {
+      "logical_source_id": "FOUND-6d4982cbb1f73005",
+      "categories": [
+        "C02"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-14aaac97666789b6",
+        "title": "Ordonnance n°2011-023/P-RM du 28 septembre 2011 relative aux télécommunications et aux TIC",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": "fr"
+      },
+      "institutions": [],
+      "document_types": [
+        {
+          "id": "01.04",
+          "label": "Ordinances"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-6a1282fd94b96181": {
+      "logical_source_id": "FOUND-6a1282fd94b96181",
+      "categories": [
+        "C02"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-e31cff2cc4170e9b",
+        "title": "Loi n°2022-019 du 24 juin 2022 portant loi électorale",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": "fr"
+      },
+      "institutions": [],
+      "document_types": [
+        {
+          "id": "01.02",
+          "label": "Laws and legal codes"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-5ce9e012b1922e81": {
+      "logical_source_id": "FOUND-5ce9e012b1922e81",
+      "categories": [
+        "C02"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-ff508605e9b03913",
+        "title": "Loi n°2023-004 du 13 mars 2023 portant Code des collectivités territoriales",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": "fr"
+      },
+      "institutions": [],
+      "document_types": [
+        {
+          "id": "01.02",
+          "label": "Laws and legal codes"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-7365687306548568": {
+      "logical_source_id": "FOUND-7365687306548568",
+      "categories": [
+        "C02"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-cebc93fa4e65562a",
+        "title": "Code du travail 1992 (consolidé 2019)",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [],
+      "document_types": [
+        {
+          "id": "01.02",
+          "label": "Laws and legal codes"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-8284439dc10872b3": {
+      "logical_source_id": "FOUND-8284439dc10872b3",
+      "categories": [
+        "C03"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-a152daba168ea882",
+        "title": "Schéma régional d’aménagement du territoire — Kayes",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "Assemblée régionale de Kayes / DNAT",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [
+        {
+          "id": "03.03",
+          "label": "Regional and local strategies"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-8339050b54634150": {
+      "logical_source_id": "FOUND-8339050b54634150",
+      "categories": [
+        "C03"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-291af0ba29dcf13f",
+        "title": "Schéma régional d’aménagement du territoire — Sikasso",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "Assemblée régionale de Sikasso / DNAT",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [
+        {
+          "id": "03.03",
+          "label": "Regional and local strategies"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-835c23c59c6fb4f1": {
+      "logical_source_id": "FOUND-835c23c59c6fb4f1",
+      "categories": [
+        "C03"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-208f1c3d04d8802c",
+        "title": "Politique nationale des transports et infrastructures de transport",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [],
+      "document_types": [
+        {
+          "id": "02.02",
+          "label": "Sectoral policy frameworks"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-840a786421468f35": {
+      "logical_source_id": "FOUND-840a786421468f35",
+      "categories": [
+        "C03"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-a0bf826fc3556647",
+        "title": "Cadre stratégique pour la relance économique et le développement durable (CREDD 2019–2023)",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "2019–2023",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [],
+      "document_types": [
+        {
+          "id": "03.01",
+          "label": "National development strategies"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-74de67b40cbad60e": {
+      "logical_source_id": "FOUND-74de67b40cbad60e",
+      "categories": [
+        "C02"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-8fec69393dfb7310",
+        "title": "Code de la navigation et des transports sur les voies navigables 2017",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [],
+      "document_types": [
+        {
+          "id": "01.02",
+          "label": "Laws and legal codes"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-96cd2270b2e009e5": {
+      "logical_source_id": "FOUND-96cd2270b2e009e5",
+      "categories": [
+        "C02"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-3904af4f71446981",
+        "title": "Ordonnance n°00-019/P-RM du 15 mars 2000 portant organisation du secteur de l’électricité",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": "fr"
+      },
+      "institutions": [],
+      "document_types": [
+        {
+          "id": "01.04",
+          "label": "Ordinances"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-94c37b5e6b63c89b": {
+      "logical_source_id": "FOUND-94c37b5e6b63c89b",
+      "categories": [
+        "C02"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-d67ab430aff05a97",
+        "title": "Constitution du 22 juillet 2023",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [],
+      "document_types": [
+        {
+          "id": "01.01",
+          "label": "Constitutions"
+        },
+        {
+          "id": "01.03",
+          "label": "Decrees"
+        }
+      ],
+      "related_editions": [
+        {
+          "id": "REL-83f0432f243a9fdd",
+          "title": "Constitution du 25 février 1992 : décret n° 92-073/P-CTSP",
+          "edition": "Constitution du 25 février 1992 : décret n° 92-073/P-CTSP",
+          "publication_date": "",
+          "reference_period": "",
+          "format": "",
+          "version_status": "historical"
+        }
+      ]
+    },
+    "r3-found-a5aebc2bd64e7e4f": {
+      "logical_source_id": "FOUND-a5aebc2bd64e7e4f",
+      "categories": [
+        "C02"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-33a4a0aafc4dd790",
+        "title": "Loi n°2025-038 du 15 août 2025 portant loi organique relative aux lois de finances",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": "fr"
+      },
+      "institutions": [],
+      "document_types": [
+        {
+          "id": "01.02",
+          "label": "Laws and legal codes"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-973d231730dda450": {
+      "logical_source_id": "FOUND-973d231730dda450",
+      "categories": [
+        "C03"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-3ff50208f6fc1f5f",
+        "title": "Politique Nationale de Promotion de l’Economie Sociale et Solidaire",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [],
+      "document_types": [
+        {
+          "id": "02.02",
+          "label": "Sectoral policy frameworks"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-9bd1ca2e493921dd": {
+      "logical_source_id": "FOUND-9bd1ca2e493921dd",
+      "categories": [
+        "C03"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-10c2b35a10efae77",
+        "title": "Politique Nationale de Développement de la Pèche et de l’Aquaculture au Mali (PNDPA)",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [],
+      "document_types": [
+        {
+          "id": "02.02",
+          "label": "Sectoral policy frameworks"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-bf0094ed0855e7a9": {
+      "logical_source_id": "FOUND-bf0094ed0855e7a9",
+      "categories": [
+        "C03"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-a8fc326e16b5e72c",
+        "title": "Politique nationale de l’enseignement supérieur et de la recherche scientifique",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [],
+      "document_types": [
+        {
+          "id": "02.02",
+          "label": "Sectoral policy frameworks"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-c8a57289b0d5447e": {
+      "logical_source_id": "FOUND-c8a57289b0d5447e",
+      "categories": [
+        "C03"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-f25078af1ca6c47d",
+        "title": "Politique Nationale sur les Changements Climatiques (PNCC)",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [],
+      "document_types": [
+        {
+          "id": "02.02",
+          "label": "Sectoral policy frameworks"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-afbe3642eaedcee6": {
+      "logical_source_id": "FOUND-afbe3642eaedcee6",
+      "categories": [
+        "C03"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-791f0c7e0903d6cb",
+        "title": "https://dgct.gouv.ml/wp-content/uploads/2026/07/PDESC_Segou_2021-2025_VP_du_02_decembre_2022_Apres_deliberation1.pdf",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "Conflicting: 2026 / 2021",
+        "format": "",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "Direction Générale des Collectivités Territoriales / collectivités éditrices",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [
+        {
+          "id": "04.03",
+          "label": "Regional and municipal development plans (PDSEC)"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-cbbc833a453f94d6": {
+      "logical_source_id": "FOUND-cbbc833a453f94d6",
+      "categories": [
+        "C02"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-12dd603b945d33f6",
+        "title": "Code de procédure civile, commerciale et sociale 1999 (consolidé 2009)",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [],
+      "document_types": [
+        {
+          "id": "01.02",
+          "label": "Laws and legal codes"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-bc97eeb8a778460e": {
+      "logical_source_id": "FOUND-bc97eeb8a778460e",
+      "categories": [
+        "C03"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-d8832121606757f5",
+        "title": "Politique Semencière du Mali",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [],
+      "document_types": [
+        {
+          "id": "02.02",
+          "label": "Sectoral policy frameworks"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-cdc372946c7570fd": {
+      "logical_source_id": "FOUND-cdc372946c7570fd",
+      "categories": [
+        "C02"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-3aa825e8b449e8e2",
+        "title": "Code de l'artisanat 1995",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [],
+      "document_types": [
+        {
+          "id": "01.02",
+          "label": "Laws and legal codes"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-d7c5d48a82d1199a": {
+      "logical_source_id": "FOUND-d7c5d48a82d1199a",
+      "categories": [
+        "C03"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-87688308b06cfbda",
+        "title": "AGENCE DE DEVELOPPEMENT",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [],
+      "document_types": [
+        {
+          "id": "04.03",
+          "label": "Regional and municipal development plans (PDSEC)"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-cc659ab5f30e387f": {
+      "logical_source_id": "FOUND-cc659ab5f30e387f",
+      "categories": [
+        "C03"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-494cb94bdcb7748a",
+        "title": "Politique Nationale de scolarisation des filles",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [],
+      "document_types": [
+        {
+          "id": "02.02",
+          "label": "Sectoral policy frameworks"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-eb6d3f152d7ccb15": {
+      "logical_source_id": "FOUND-eb6d3f152d7ccb15",
+      "categories": [
+        "C03"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-9b5e560d3e583f2f",
+        "title": "Programme de développement économique, social et culturel de Tombouctou",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "2024–2028",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "Conseil régional de Tombouctou",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [
+        {
+          "id": "04.03",
+          "label": "Regional and municipal development plans (PDSEC)"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-d11a5a2f1dda0ce2": {
+      "logical_source_id": "FOUND-d11a5a2f1dda0ce2",
+      "categories": [
+        "C02"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-299bfb0d717a7724",
+        "title": "Loi déterminant les principes de gestion de la pêche et de l’aquaculture",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [],
+      "document_types": [
+        {
+          "id": "01.02",
+          "label": "Laws and legal codes"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-fbe081f3f43d6099": {
+      "logical_source_id": "FOUND-fbe081f3f43d6099",
+      "categories": [
+        "C02"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-da34c92ebe0bbf5c",
+        "title": "Loi n°10-028 du 12 juillet 2010 déterminant les principes de gestion des ressources du domaine forestier national",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": "fr"
+      },
+      "institutions": [],
+      "document_types": [
+        {
+          "id": "01.02",
+          "label": "Laws and legal codes"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-f615f1be28316964": {
+      "logical_source_id": "FOUND-f615f1be28316964",
+      "categories": [
+        "C02"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-0410a39835ad3209",
+        "title": "Code de l'aviation civile 2011",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [],
+      "document_types": [
+        {
+          "id": "01.02",
+          "label": "Laws and legal codes"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-ec9a007b5f076e81": {
+      "logical_source_id": "FOUND-ec9a007b5f076e81",
+      "categories": [
+        "C03"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-5f22ddfc5ba82441",
+        "title": "Politique nationale de protection sociale",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [],
+      "document_types": [
+        {
+          "id": "02.02",
+          "label": "Sectoral policy frameworks"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-f4454d6254d997e5": {
+      "logical_source_id": "FOUND-f4454d6254d997e5",
+      "categories": [
+        "C03"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-60865ef45bd98adf",
+        "title": "Schéma régional d’aménagement du territoire — Ségou",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "Assemblée régionale de Ségou / DNAT",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [
+        {
+          "id": "03.03",
+          "label": "Regional and local strategies"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-f329e7601da6087c": {
+      "logical_source_id": "FOUND-f329e7601da6087c",
+      "categories": [
+        "C03"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-7c1e4affc2d5cbcd",
+        "title": "Schéma régional d’aménagement du territoire — Gao",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "Assemblée régionale de Gao / DNAT",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [
+        {
+          "id": "03.03",
+          "label": "Regional and local strategies"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-found-fce04d9aa48a26bd": {
+      "logical_source_id": "FOUND-fce04d9aa48a26bd",
+      "categories": [
+        "C02"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-59df21fb202c912d",
+        "title": "Loi n°2024-028 du 13 décembre 2024 portant Code de procédure pénale",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": "fr"
+      },
+      "institutions": [],
+      "document_types": [
+        {
+          "id": "01.02",
+          "label": "Laws and legal codes"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-master-3770d6349af046cd": {
+      "logical_source_id": "MASTER-3770d6349af046cd",
+      "categories": [
+        "C08"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "REL-f644a993132579ba",
+        "title": "Recueil de statistiques environnementales 2013–2023",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "INSTAT",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [],
+      "related_editions": []
+    },
+    "r3-hno": {
+      "logical_source_id": "HNO",
+      "categories": [
+        "C09"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "REL-4d9f0a805dbd4836",
+        "title": "OCHA • Mali humanitarian planning and severity",
+        "edition": "Reference identified in Source Map",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "OCHA Mali",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [],
+      "related_editions": []
+    },
+    "r3-instat": {
+      "logical_source_id": "INSTAT",
+      "categories": [
+        "C05",
+        "C21"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "REL-4b466a956efae5af",
+        "title": "INSTAT • statistical publications and yearbooks",
+        "edition": "Reference identified in Source Map",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "INSTAT",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [],
+      "related_editions": []
+    },
+    "r3-govdec": {
+      "logical_source_id": "GOVDEC",
+      "categories": [
+        "C03"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "R2V-08d795f6139a6784",
+        "title": "Communiqué du Conseil des ministres du 12 août 2026 : renouvellement du PAG",
+        "edition": "Communiqué du Conseil des ministres du 12 août 2026 : renouvellement du PAG",
+        "publication_date": "2026-08-12",
+        "effective_date": "",
+        "reference_period": "2025–2026",
+        "format": "Publisher catalogue / web record",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "Government information and cabinet decisions",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [],
+      "related_editions": []
+    },
+    "r3-master-6df413389ac1951f": {
+      "logical_source_id": "MASTER-6df413389ac1951f",
+      "categories": [
+        "C05"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "REL-8fea4645067ffe5f",
+        "title": "Recensement général des unités économiques",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "INSTAT",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [],
+      "related_editions": []
+    },
+    "r3-master-6bc1e9c7ada5747f": {
+      "logical_source_id": "MASTER-6bc1e9c7ada5747f",
+      "categories": [
+        "C02"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "REL-08dc8184da516fe8",
+        "title": "Lois promulguées",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "Conseil national de transition",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [],
+      "related_editions": []
+    },
+    "r3-master-89021c10e0ae50bd": {
+      "logical_source_id": "MASTER-89021c10e0ae50bd",
+      "categories": [
+        "C18"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "REL-04e7cd48eb482bd3",
+        "title": "Enquête d’évaluation d’impact de la SASDE au Mali 2007",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "INSTAT catalogue",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [],
+      "related_editions": []
+    },
+    "r3-master-9846fa28dfb57e8c": {
+      "logical_source_id": "MASTER-9846fa28dfb57e8c",
+      "categories": [
+        "C06"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "REL-2befe33d5b85585c",
+        "title": "HeRAMS Mali status update summary report October 2024",
+        "edition": "",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "October 2024",
+        "format": "",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "WHO",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [
+        {
+          "id": "16.02",
+          "label": "Health facility registries"
+        }
+      ],
+      "related_editions": []
+    },
+    "r3-micro": {
+      "logical_source_id": "MICRO",
+      "categories": [
+        "C10"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "REL-23ba6fbc33e2b300",
+        "title": "Mali - ENQUETE HARMONISEE SUR LES CONDITIONS DE VIE DES MENAGES (EHCVM2)",
+        "edition": "Reference identified in Source Map",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "INSTAT microdata catalogue / EHCVM",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [],
+      "related_editions": []
+    },
+    "r3-r2-c27cbae97bb4d4f9": {
+      "logical_source_id": "R2-c27cbae97bb4d4f9",
+      "categories": [
+        "C06"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "R2V-160c5419bffd272d",
+        "title": "Annuaire statistique du secteur de la santé : système national d’information sanitaire et sociale",
+        "edition": "Annuaire statistique du secteur de la santé : système national d’information sanitaire et sociale",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "SNISS / ministère chargé de la Santé",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [],
+      "related_editions": []
+    },
+    "r3-vision": {
+      "logical_source_id": "VISION",
+      "categories": [
+        "C03"
+      ],
+      "classification_basis": "Atlas classification from the published national strategic vision. Round 3 has no linked source family.",
+      "anchor": {
+        "id": "REL-efdcea063d1fc9c1",
+        "title": "MALI KURA ƝƐTAASIRA KA BƐN SAN 2063 MA | Ministère de l'Économie et des Finances du Mali",
+        "edition": "Reference identified in Source Map",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "MEF",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [],
+      "related_editions": []
+    },
+    "r3-r2-150df27f5a0f1569": {
+      "logical_source_id": "R2-150df27f5a0f1569",
+      "categories": [
+        "C07"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "R2V-39938889ddf0957f",
+        "title": "Recueil SIPA : production des pêches et de l’aquaculture",
+        "edition": "Recueil SIPA : production des pêches et de l’aquaculture",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "Series includes 2019–2023; inspect table",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "INSTAT / système statistique sectoriel",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [],
+      "related_editions": []
+    },
+    "r3-r2-9718bf3d24e2f71f": {
+      "logical_source_id": "R2-9718bf3d24e2f71f",
+      "categories": [
+        "C05"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "R2V-79ee6a2c724fa7a0",
+        "title": "Rapport annuel 2023 sur les finances locales",
+        "edition": "Rapport annuel 2023 sur les finances locales",
+        "publication_date": "2024-08",
+        "effective_date": "",
+        "reference_period": "2021–2023",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "Direction générale du Trésor et de la Comptabilité publique",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [],
+      "related_editions": []
+    },
+    "r3-smart": {
+      "logical_source_id": "SMART",
+      "categories": [
+        "C09"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "REL-8ad350ce28168115",
+        "title": "Enquête Nutritionnelle Anthropométrique et de Mortalité rétrospective | UNICEF",
+        "edition": "Reference identified in Source Map",
+        "publication_date": "",
+        "effective_date": "",
+        "reference_period": "",
+        "format": "",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "National nutrition surveys / UNICEF",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [],
+      "related_editions": []
+    },
+    "r3-wbdoc": {
+      "logical_source_id": "WBDOC",
+      "categories": [
+        "C10",
+        "C17"
+      ],
+      "classification_basis": "Round 3 source families",
+      "anchor": {
+        "id": "VER-c0600cabb7355632",
+        "title": "Mali Poverty & Equity Brief — October 2026",
+        "edition": "2026-10",
+        "publication_date": "2026-10",
+        "effective_date": "",
+        "reference_period": "2026–2028 (projections discussed)",
+        "format": "PDF",
+        "language": ""
+      },
+      "institutions": [
+        {
+          "name": "World Bank",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": [
+        {
+          "id": "06.06",
+          "label": "Funding and grant agreements"
+        },
+        {
+          "id": "08.01",
+          "label": "Academic research"
+        },
+        {
+          "id": "08.04",
+          "label": "Socioeconomic studies"
+        },
+        {
+          "id": "10.03",
+          "label": "Final evaluations"
+        },
+        {
+          "id": "10.06",
+          "label": "Independent reviews"
+        },
+        {
+          "id": "14.02",
+          "label": "Project documents"
+        },
+        {
+          "id": "15.05",
+          "label": "Project financing"
+        }
+      ],
+      "related_editions": []
+    }
+  }
+}

@@ -72,6 +72,17 @@ class EditionCoverage(unittest.TestCase):
             page.insert_text((55, 130), "Complete row")
             page.insert_text((245, 130), "26")
             page.insert_text((315, 130), "-")
+            continued = pdf.new_page()
+            for label, y in (("Continued A", 70), ("Continued B", 90)):
+                continued.insert_text((55, y), label)
+                continued.insert_text((245, y), "30")
+                continued.insert_text((315, y), "7.5")
+            pdf.new_page()  # The layout is no longer anchored after a break.
+            unanchored = pdf.new_page()
+            for label, y in (("Unreviewed A", 70), ("Unreviewed B", 90)):
+                unanchored.insert_text((55, y), label)
+                unanchored.insert_text((245, y), "91")
+                unanchored.insert_text((315, y), "8.5")
             raw = pdf.tobytes()
         terms = b"fixture data licence"
         source, receipt = make_source(raw, terms)
@@ -89,12 +100,16 @@ class EditionCoverage(unittest.TestCase):
             self.assertFalse((path / "originals").exists())
             self.assertEqual(coverage["status"], "partial")
             table, = coverage["tables"]
-            self.assertEqual(table["verification"]["verified_rows"], 2)
+            self.assertEqual(table["verification"]["verified_rows"], 4)
+            self.assertEqual(table["verification"]["physical_pages_checked"], 4)
+            self.assertEqual(table["verification"]["held_rows"], 2)
             rows = k.query_component(source["id"], table["name"],
-                                     f'SELECT unit,count,rate FROM "{table["name"]}" ORDER BY source_line',
+                                     f'SELECT unit,count,rate FROM "{table["name"]}" ORDER BY pdf_page, source_line',
                                      Evidence(k, False))["data"]["rows"]
             self.assertEqual(rows, [{"unit":"Split label", "count":13, "rate":9.5},
-                                    {"unit":"Complete row", "count":26, "rate":None}])
+                                    {"unit":"Complete row", "count":26, "rate":None},
+                                    {"unit":"Continued A", "count":30, "rate":7.5},
+                                    {"unit":"Continued B", "count":30, "rate":7.5}])
 
     def test_multi_sheet_tables_and_original_are_bound_to_the_same_edition(self):
         buffer = io.BytesIO()

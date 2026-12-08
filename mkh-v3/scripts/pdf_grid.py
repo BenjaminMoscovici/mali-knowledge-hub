@@ -31,7 +31,7 @@ def same_text(value, words):
     return Counter(compact(token) for token in value.split()) == Counter(compact(word) for word in words)
 
 
-def extract(raw, seconds=45):
+def extract(raw, seconds=45, *, include_text=False, require_tables=True):
     import fitz
     pages = reference_pages(raw)
     tables, gaps = [], []
@@ -74,23 +74,26 @@ def extract(raw, seconds=45):
                             if not represented or not same_text(value, represented):
                                 unresolved += 1
                                 continue
-                            text = " ".join(value.split())
+                            text = value.strip()
                             if len(text) > 180:
                                 unresolved += 1
                                 continue
-                            if NUMERIC.fullmatch(text) and any(ch.isdigit() for ch in text):
+                            if "\n" not in text and NUMERIC.fullmatch(text) and any(ch.isdigit() for ch in text):
                                 measurements += 1
                             verified.append((f"PDF p. {number} / table {index} / cell {row_index}:{col_index}",
                                              [number, row_index, col_index, text]))
-                    if measurements >= 4:
+                    text_grid = (include_text and len(verified) >= 4
+                                 and len({row[1][1] for row in verified}) >= 2
+                                 and len({row[1][2] for row in verified}) >= 2)
+                    if measurements >= 4 or text_grid:
                         tables.append((f"PDF p. {number} table {index}", verified, unresolved))
                     elif unresolved:
-                        gaps.append(f"PDF p. {number} table {index} was held because too few numeric cells could be verified.")
+                        gaps.append(f"PDF p. {number} table {index} was held because too few eligible cells could be verified.")
         except TimeoutError:
             gaps.append(f"PDF grid detection stopped at page {number} of {len(doc)}.")
         finally:
             signal.alarm(0)
             signal.signal(signal.SIGALRM, previous)
-    if not tables:
+    if not tables and require_tables:
         raise ValueError("No verifiable numeric table grids were found")
     return tables, gaps

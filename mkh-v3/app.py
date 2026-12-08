@@ -21,6 +21,7 @@ from starlette.responses import FileResponse, HTMLResponse, JSONResponse, Redire
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
+from atlas.catalogue import WEB as ATLAS, catalogue as atlas_catalogue
 from companion import Companion, CompanionError, MODES
 from scope_review import compare, evidence_sources
 from jobs import ResearchJobs
@@ -127,6 +128,32 @@ async def health(request):
         "chat_configured": bool(state.companion), "public_web_research": state.web_enabled,
         "sources": len(state.knowledge.sources), "managed_sources": state.registry is not None,
     })
+
+
+async def atlas_page(request):
+    return FileResponse(ATLAS / "index.html", headers={
+        **ERROR_HEADERS, "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "default-src 'self'; object-src 'none'; base-uri 'none'; "
+                                   "frame-ancestors 'none'; form-action 'none'",
+    })
+
+
+async def atlas_index(request):
+    return data_response(atlas_catalogue(settings(request).knowledge))
+
+
+async def atlas_sections(request):
+    k = settings(request).knowledge
+    key = request.path_params["source_id"]
+    try:
+        locator = request.query_params.get("locator")
+        if locator is not None:
+            offset = int(request.query_params.get("offset", 0))
+            item = k.read_passage(key, locator, offset, Evidence(k, False))
+            return data_response({"locator": item["locator"], "url": item["url"], **item["data"]})
+        return data_response(k.list_sections(key, int(request.query_params.get("offset", 0))))
+    except (KnowledgeError, ValueError) as failure:
+        return error(str(failure), 400)
 
 
 async def sources(request):
@@ -238,7 +265,8 @@ class CatalogueBoundary:
         self.app = app
 
     async def __call__(self, scope, receive, send):
-        if scope["type"] == "http" and scope["path"].startswith(("/api/sources", "/api/conversations", "/api/chat", "/api/admin", "/api/health")):
+        catalogue_paths = ("/api/sources", "/api/conversations", "/api/chat", "/api/admin", "/api/health", "/api/atlas")
+        if scope["type"] == "http" and scope["path"].startswith(catalogue_paths):
             try:
                 await sync_catalogue(scope["app"].state)
             except StateError:
@@ -708,6 +736,10 @@ def create_app(transport=None, directory=None):
     application = Starlette(lifespan=lifespan, routes=[
         Route("/", home),
         Route("/api/health", health),
+        Route("/atlas/", atlas_page),
+        Route("/api/atlas", atlas_index),
+        Route("/api/atlas/{source_id}/sections", atlas_sections),
+        Mount("/atlas", app=StaticFiles(directory=ATLAS)),
         Route("/api/sources", sources),
         Route("/api/sources/{source_id}", source),
         Route("/api/session", identify),

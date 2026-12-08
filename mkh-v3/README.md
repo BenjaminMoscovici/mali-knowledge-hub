@@ -213,6 +213,13 @@ and revision for each source to generate a compare-and-swap transaction scoped t
 The prior version stays in the version table. Re-running an already published transaction
 is idempotent.
 
+The read-only Knowledge Atlas is available at `/atlas/`. It reads the published registry and
+uses Round 3 category assignments. `scripts/export_atlas_taxonomy.py` checks the checksum of the
+imported research database and exports only metadata linked to active source IDs.
+`scripts/audit_atlas_editions.py` checks each edition against original files available in the
+audit inbox. Atlas labels a source audit by its exact V3.1 release. Source detail includes
+the registered original when reuse allows it, available text, component schemas and known gaps.
+
 V3.1 Deep defaults to GPT-6.2 Astra with up to 250 seconds for research, synthesis
 and review. A separate model request checks a planned draft against the original
 assignment and its evidence. Material gaps can trigger targeted follow-up. The

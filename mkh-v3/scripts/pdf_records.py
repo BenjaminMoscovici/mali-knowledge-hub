@@ -72,12 +72,13 @@ def extract(raw, profile):
     with fitz.open(stream=raw, filetype="pdf") as doc:
         if len(raw_pages) != len(doc):
             raise ValueError("PDF engines disagree on physical page count")
+        continuing = False
         for number, (text, page) in enumerate(zip(raw_pages, doc, strict=True), 1):
             lines = text.splitlines()
             header_text = " ".join(lines[:20])
-            if not all(pattern.search(header_text) for pattern in headers):
-                continue
+            header = all(pattern.search(header_text) for pattern in headers)
             verified_lines = coordinate_lines(page)
+            page_rows = []
             checked = 0
             unresolved = 0
             parse_rejections = 0
@@ -113,10 +114,19 @@ def extract(raw, profile):
                 checked += 1
                 values = parsed + [None] * (len(fields) - len(parsed))
                 indent = label_line if label_line is not None else line
-                result.append((f"PDF p. {number} / line {line_number}",
-                               [number, line_number, len(indent) - len(indent.lstrip()), *values]))
-            page_checks.append({"page": number, "verified_rows": checked, "engine_disagreements": unresolved,
-                                "parse_rejections": parse_rejections})
+                page_rows.append((f"PDF p. {number} / line {line_number}",
+                                  [number, line_number, len(indent) - len(indent.lstrip()), *values]))
+            # Each continuation must follow an admitted page and independently reproduce its row layout.
+            # Disconnected candidates are visible in the receipt but require a new header or review.
+            if header or (continuing and checked >= 2 and checked >= unresolved + parse_rejections):
+                status = "header" if header else "continuation"
+                result.extend(page_rows)
+            else:
+                status = "held" if checked or unresolved or parse_rejections else "no_matching_rows"
+            continuing = status in {"header", "continuation"}
+            page_checks.append({"page": number, "status": status, "verified_rows": checked if continuing else 0,
+                                "held_rows": checked if not continuing else 0,
+                                "engine_disagreements": unresolved, "parse_rejections": parse_rejections})
     if not result:
         raise ValueError("The reviewed PDF layout produced no independently verified rows")
     return result, page_checks
