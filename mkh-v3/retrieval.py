@@ -54,6 +54,13 @@ def has_source_kind(source, kind):
             or (kind == "dataset" and bool(source.get("edition_snapshot", {}).get("tables"))))
 
 
+def point_fields(columns):
+    for pair in (("longitude", "latitude"), ("lon", "lat"), ("x_coord", "y_coord")):
+        if set(pair) <= columns.keys() and (pair[0] != "x_coord" or "geometry_json" in columns):
+            return pair
+    return ()
+
+
 class SearchIndex:
     def __init__(self, sources, profiles=None):
         self.entries = []
@@ -72,6 +79,9 @@ class SearchIndex:
             snapshot = source.get("document_snapshot", {})
             for part in source.get("edition_snapshot", {}).get("tables", []):
                 fields.extend((part["title"], " ".join(part["headers"].values())))
+                heading = " ".join((part["title"], part["name"]))
+                content = " ".join((source["title"], source["description"], *part["headers"].values()))
+                self.add("component", source, part, heading, content)
             fields.extend(snapshot.get("keywords", []))
             fields.extend(str(value) for value in snapshot.get("metadata", {}).values())
             self.add("source", source, None, labels, " ".join([
@@ -121,7 +131,8 @@ class SearchIndex:
 
     def rank(self, query, kind, limit, source_id=None, source_type=None, affinities=None):
         terms = set(tokens(query))
-        candidates = [i for i, e in enumerate(self.entries) if (kind is None or e["kind"] == kind)
+        candidates = [i for i, e in enumerate(self.entries)
+                      if (e["kind"] != "component" if kind is None else e["kind"] == kind)
                       and (not source_id or e["source"]["id"] == source_id)
                       and has_source_kind(e["source"], source_type)]
         if not terms:

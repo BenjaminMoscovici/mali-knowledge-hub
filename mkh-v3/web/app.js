@@ -525,7 +525,8 @@ function appendAnswer(turn, parent = messages) {
   if (turn.scope_review?.pairs?.length) footer.append(action("Compare sources", () => showScopeReview(turn.scope_review)));
   footer.append(action("Download brief", () => downloadReport(turn, body, evidence)));
   if (evidence.length) footer.append(action("Evidence file", () => downloadFile("MKH-evidence.json",
-    JSON.stringify({evidence, scope_review: turn.scope_review, exhibits: turn.artifacts || []}, null, 2), "application/json")));
+    JSON.stringify({evidence, scope_review: turn.scope_review, exhibits: turn.artifacts || [],
+      research_steps: turn.research_steps || []}, null, 2), "application/json")));
   if (Number.isFinite(turn.usage?.estimated_model_usd)) {
     footer.append(el("span", "", "Est. model cost · $" + turn.usage.estimated_model_usd.toFixed(3)));
   }

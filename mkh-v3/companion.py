@@ -49,7 +49,9 @@ Use present_data for a chart, table or small map. Use map_data for a complete ge
 map calculated from an identifier join. Use locate_points for verified coordinate-to-polygon assignment. Produce
 the substantive requested work in the answer as well. Empirical descriptions of source coverage
 must match the inspected releases. Respect source licence and geographic and temporal grain.
-For maps, check the requested geometry. Use present_points for verified published reference positions
+For maps, check the requested geometry. For markers, start with discover_components using representation
+points; use one SQL lookup for the requested names rather than resolving each place against polygons.
+Use present_points for verified published reference positions
 when markers suffice. If only some requested places have verified matches, plot those, name the unresolved
 places and state the point semantics. Do not equate settlement or administrative points with boundaries.
 
@@ -80,6 +82,10 @@ If the original passages cannot establish a requested result, check the related 
 before concluding that verification is unavailable. A lead alone does not establish a result.
 When a ranking or total uses a prejoined projection, check cohort counts, missing values, and the original_data_leads.
 If the original contains the requested population without the join, calculate from that original component.
+Prefer the direct original before a derived join when both can answer a single-source question. Scope totals and
+top-ranked rows to the same cohort. If component SQL times out, retry a simple filtered aggregate or sort over
+that component before switching to a smaller universe. Use discover_components when a measure exists in a
+secondary table or publication annex.
 For incomplete cross-source matches, inspect unmatched identifiers and test whether a defensible subset or
 another representation answers part of the task. Report the scope of any subset. For a reported share, verify
 the underlying population or observation universe and reconcile plausible denominators before interpreting it.
@@ -202,6 +208,13 @@ TOOL_SPECS = {
     "discover_sources": (
         "Page through the current approved registry. Empty query lists sources in stable ID order. A topic ranks matches. Start at offset 0 and follow next_offset. kind is null, dataset, document, reference or live.",
         {"query": TEXT, "kind": OPTIONAL_TEXT, "offset": INTEGER},
+    ),
+    "discover_components": (
+        "Find directly queryable tables across published editions, including spreadsheet sheets, annexes and GeoJSON point layers. "
+        "Use representation points to find coordinate components for a marker map. Optionally filter by source ID. "
+        "Returns the exact table and column names to use in query_component. Follow next_offset as needed.",
+        {"query": TEXT, "source_id": OPTIONAL_TEXT, "representation": {"type": "string", "enum": ["table", "points"]},
+         "offset": INTEGER},
     ),
     "compare_sources": (
         "Compare 2 to 6 published source IDs before combining evidence. Returns declared geography, grain, units, "
@@ -334,7 +347,7 @@ TOOLS = [
 ]
 PLAN_FIRST_TOOLS = {"query_data", "query_component", "read_source_coverage", "calculate_results", "query_result", "link_records", "read_passage",
                     "read_page", "reopen_evidence", "read_definition", "search_issues", "fetch_live",
-                    "resolve_geography", "present_data", "map_data", "present_points", "locate_points"}
+                    "resolve_geography", "discover_components", "present_data", "map_data", "present_points", "locate_points"}
 
 ACTIVITIES = {
     "read_source_coverage": "Checking edition coverage",
@@ -345,6 +358,7 @@ ACTIVITIES = {
     "list_sections": "Browsing published document sections", "calculate_results": "Calculating across verified results",
     "compare_sources": "Checking whether sources can be compared",
     "discover_sources": "Finding approved sources",
+    "discover_components": "Finding queryable edition components",
     "inspect_source": "Checking source coverage and definitions",
     "search_documents": "Reading published evidence",
     "resolve_geography": "Checking administrative scope",
@@ -532,6 +546,8 @@ def research_step(name, arguments, result, knowledge):
                             for issue in result["issues"])
     elif name == "discover_sources":
         detail = f'{len(result["sources"])} shown · {result["matching_total"]} matching · {result["catalogue_total"]} published'
+    elif name == "discover_components":
+        detail = f'{len(result["components"])} shown · {result["matching_total"]} matching'
     elif isinstance(result, list):
         detail = f"{len(result)} results"
     elif isinstance(result, dict) and "rows" in result.get("data", {}):
@@ -738,6 +754,10 @@ class Companion:
                     row["columns"] = list(source["columns"])
             if arguments["query"].strip() and (leads := k.derived_data_leads(row["id"] for row in page["sources"])):
                 page["derived_data_leads"] = leads
+            return page
+        if name == "discover_components":
+            page = k.discover_components(**arguments)
+            ledger.consulted.update({r["source_id"]: k.stamps[r["source_id"]] for r in page["components"]})
             return page
         if name == "compare_sources":
             ids = list(dict.fromkeys(arguments["source_ids"]))
@@ -1129,6 +1149,9 @@ class Companion:
                                              if isinstance(arguments.get(key), (str, int))})
                             if isinstance(arguments, dict) and isinstance(arguments.get("query"), str) and arguments["query"].strip():
                                 step["query"] = arguments["query"]
+                            if name == "query_component" and isinstance(arguments, dict):
+                                step.update({key: arguments[key] for key in ("table", "sql")
+                                             if isinstance(arguments.get(key), str) and len(arguments[key]) <= 4000})
                             ids = list(dict.fromkeys(evidence_ids(visible)))
                             if ids:
                                 step["evidence_ids"] = ids

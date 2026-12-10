@@ -31,6 +31,25 @@ def make_source(raw, terms):
 
 
 class EditionCoverage(unittest.TestCase):
+    def test_point_components_are_discoverable_with_no_title_match(self):
+        raw = json.dumps({"type": "FeatureCollection", "features": [{"type": "Feature",
+            "geometry": {"type": "Point", "coordinates": [1.2, 2.3]},
+            "properties": {"name": "Canal crossing", "x_coord": 1.2, "y_coord": 2.3}}]}).encode()
+        terms = b"fixture licence"
+        source, receipt = make_source(raw, terms)
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp)
+            manifest = build_edition(source, "sites.geojson", raw, receipt, terms, path)
+            k = Knowledge(path, releases=[manifest])
+            page = k.discover_components("unrelated wording", None, "points", 0)
+            self.assertEqual(page["matching_total"], 1)
+            self.assertEqual(page["components"][0]["point_columns"], ("x_coord", "y_coord"))
+            table = page["components"][0]["table"]
+            ledger = Evidence(k, False)
+            item = k.query_component(source["id"], table, f'SELECT id,name,x_coord,y_coord FROM "{table}"', ledger)
+            exhibit = k.present_points(item["id"], "Survey points", "name", "x_coord", "y_coord", ledger)
+            self.assertEqual(exhibit["point_count"], 1)
+
     @unittest.skipUnless(importlib.util.find_spec("shapely"), "geometry engine required")
     def test_spatial_assignment_reports_overlaps_and_unmatched_points(self):
         def polygon(west, east):

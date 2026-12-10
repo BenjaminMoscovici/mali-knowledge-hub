@@ -17,7 +17,7 @@ import httpx
 from disk_tables import input_records, open_snapshot
 from source_coverage import load_edition, manifest_coverage
 from scope_review import validate_scope
-from retrieval import SearchIndex, normalize, has_source_kind
+from retrieval import SearchIndex, has_source_kind, normalize, point_fields
 
 CANON = Path(__file__).resolve().parent / "canon"
 SQL_NAME = re.compile(r"[a-z][a-z0-9_]{0,63}\Z")
@@ -329,6 +329,30 @@ class Knowledge:
             return {"document_coverage":"full text","sections":snapshot["sections"],"pdf_pages":snapshot.get("pages")}
         return {"document_coverage":"published passages"} if source.get("passages") else {}
 
+    def discover_components(self, query, source_id, representation, offset):
+        if source_id:
+            self.source(source_id)
+        if representation not in {"table", "points"} or type(offset) is not int or offset < 0:
+            raise KnowledgeError("Choose table or points and a nonnegative component offset.")
+        candidates = self.index.rank(query, "component", None, source_id)
+        if representation == "points":
+            # Coordinate fields are a structural match even when release titles use other terms.
+            ranked = {(e["source"]["id"], e["payload"]["name"]): e for e in candidates}
+            for entry in self.index.rank("", "component", None, source_id):
+                ranked.setdefault((entry["source"]["id"], entry["payload"]["name"]), entry)
+            candidates = [e for e in ranked.values() if point_fields(e["payload"]["columns"])]
+        results = []
+        for entry in candidates[offset:offset + 6]:
+            source, spec = entry["source"], entry["payload"]
+            item = {"source_id": source["id"], "source_title": source["title"], "period": source["period"],
+                    "table": spec["name"], "title": spec["title"], "row_count": spec["row_count"],
+                    "columns": spec["columns"]}
+            if fields := point_fields(spec["columns"]):
+                item["point_columns"] = fields
+            results.append(item)
+        return {"components": results, "matching_total": len(candidates),
+                "next_offset": offset + len(results) if offset + len(results) < len(candidates) else None}
+
     def source_page(self, query="", kind=None, offset=0, page_size=24, affinities=None):
         if type(offset) is not int or offset < 0 or (kind is not None and kind not in SOURCE_TYPES):
             raise KnowledgeError("Use a nonnegative source offset and a registered source type.")
@@ -622,17 +646,31 @@ class Knowledge:
     def _published_point_values(self, source, edition_table, fields, row_ids):
         component = self.edition_tables.get(source["id"], {}).get(edition_table)
         spec, uri = component if component else (source, self.table_files.get(source["id"]))
-        if not set(fields) <= spec.get("columns", {}).keys():
+        geographic_geometry = fields[1:] == ("x_coord", "y_coord")
+        selected_fields = (*fields, "geometry_json") if geographic_geometry else fields
+        if not set(selected_fields) <= spec.get("columns", {}).keys():
             raise KnowledgeError("The published source does not contain these original label and coordinate fields.")
         if uri:
             table = spec["name"] if component else source["table"]
-            columns = ",".join('"' + f.replace('"', '""') + '"' for f in fields)
+            columns = ",".join('"' + f.replace('"', '""') + '"' for f in selected_fields)
             slots = ",".join("?" for _ in row_ids)
             with closing(sqlite3.connect(uri, uri=True)) as db:
-                return {key: tuple(values) for key, *values in db.execute(
+                records = {key: tuple(values) for key, *values in db.execute(
                     f'SELECT id,{columns} FROM "{table}" WHERE id IN ({slots})', row_ids)}
-        selected = set(row_ids)
-        return {r["id"]: tuple(r.get(f) for f in fields) for r in source.get("records", []) if r["id"] in selected}
+        else:
+            selected = set(row_ids)
+            records = {r["id"]: tuple(r.get(f) for f in selected_fields)
+                       for r in source.get("records", []) if r["id"] in selected}
+        if not geographic_geometry:
+            return records
+        points = {}
+        for key, (label, lon, lat, raw) in records.items():
+            geometry = json.loads(raw) if raw else {}
+            coords = geometry.get("coordinates", []) if geometry.get("type") == "Point" else []
+            if len(coords) >= 2 and all(type(v) in {int, float} for v in (lon, lat, *coords[:2])):
+                if abs(coords[0] - lon) <= 1e-6 and abs(coords[1] - lat) <= 1e-6:
+                    points[key] = (label, lon, lat)
+        return points
 
     def query_result(self, evidence_id, sql, ledger):
         return self.calculate_results([evidence_id], sql, ledger)
@@ -693,8 +731,16 @@ class Knowledge:
             conn.setlimit(sqlite3.SQLITE_LIMIT_EXPR_DEPTH, 32)
             conn.setlimit(sqlite3.SQLITE_LIMIT_COMPOUND_SELECT, 16)
             conn.setlimit(sqlite3.SQLITE_LIMIT_ATTACHED, 0)
-            deadline = time.monotonic() + 0.35
-            conn.set_progress_handler(lambda: time.monotonic() >= deadline, 500)
+            # Allow packaged tables to scan on a throttled host while bounding quadratic joins.
+            deadline = time.monotonic() + (1.5 if uri else .35)
+            checkpoints = 0
+
+            def exceeded():
+                nonlocal checkpoints
+                checkpoints += 1
+                return checkpoints >= 8000 or time.monotonic() >= deadline
+
+            conn.set_progress_handler(exceeded, 500)
             unsupported_function = None
 
             def authorize(action, first, second, database, context):
