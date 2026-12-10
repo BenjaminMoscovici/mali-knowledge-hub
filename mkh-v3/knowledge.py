@@ -1,6 +1,7 @@
 """Published source discovery, evidence and bounded read-only analysis."""
 
 from collections import Counter, defaultdict
+from contextlib import closing
 import gzip
 import hashlib
 import json
@@ -285,6 +286,21 @@ class Knowledge:
             leads.append(lead)
         return leads
 
+    def original_data_leads(self, source_id):
+        """List the queryable originals independently of a derived table's retained rows."""
+        source = self.source(source_id)
+        leads = []
+        for key in dict.fromkeys(source.get("derived_from", [])):
+            if key not in self.sources or key == source_id:
+                continue
+            original = self.sources[key]
+            components = [{"table": name, "title": spec["title"], "rows": spec["row_count"]}
+                          for name, (spec, _) in self.edition_tables.get(key, {}).items()]
+            if original.get("table") or components:
+                leads.append({"source_id": key, "title": original["title"], "period": original["period"],
+                              "table": original.get("table"), "edition_tables": components[:6]})
+        return leads[:4]
+
     def boundaries(self, source_id):
         from spatial import load_geometry
 
@@ -436,6 +452,8 @@ class Knowledge:
         detail["coverage"] = manifest_coverage(source, detail=True)
         if leads := self.derived_data_leads([source_id]):
             detail["derived_data_leads"] = leads
+        if originals := self.original_data_leads(source_id):
+            detail["original_data_leads"] = originals
         if source["type"] in {"dataset", "reference"}:
             snapshot = source.get("table_snapshot")
             detail["row_count"] = snapshot["row_count"] if snapshot else len(source["records"])
@@ -502,6 +520,15 @@ class Knowledge:
                     "right_unmatched_rows": len(right["records"]) - sum(len(index[key]) for key in shared),
                     "left_missing_keys": sum(r[lk] in (None, "") for r in left["records"]),
                     "right_missing_keys": sum(r[rk] in (None, "") for r in right["records"])}
+        for side, release, column in (("left", left, lk), ("right", right, rk)):
+            if relation[side + "_unmatched_rows"]:
+                examples = []
+                for row in release["records"]:
+                    if row[column] not in shared:
+                        examples.append({"id": row["id"], "identifier": row[column], "locator": row["locator"]})
+                        if len(examples) == 4:
+                            break
+                relation[side + "_unmatched_examples"] = examples
         return self._calculate([{"table": "linked", "columns": columns, "records": pairs}], sql,
                                ledger, [left, right], relation=relation, for_map=for_map)
 
@@ -553,6 +580,56 @@ class Knowledge:
                            "relationship": {"method": "WGS84 point covered by one original polygon; multiple or no hits remain unassigned",
                                             "parent_evidence_id": evidence_id, **counts}, "sql": data.get("sql"), "truncated": False},
                           related_sources=[key for key in by_source if key != boundary_source_id])
+
+    def present_points(self, evidence_id, title, label_field, longitude_field, latitude_field, ledger):
+        import math
+
+        ledger.requested_figures.add("map")
+        item = ledger.items.get(evidence_id)
+        if not item or not ledger.allowed(item) or item.get("kind") != "calculation" or not title.strip():
+            raise KnowledgeError("Choose a current query result over published point records and a title.")
+        data = item["data"]
+        rows = data.get("rows", [])
+        if not rows or data.get("truncated") or len(data["input_releases"]) != 1 or len(rows) > 30:
+            raise KnowledgeError("Use one complete, scoped point-source query with up to 30 rows. Keep missing locations separate.")
+        fields = {"id", label_field, longitude_field, latitude_field}
+        if not all(fields <= row.keys() and isinstance(row["id"], str) for row in rows):
+            raise KnowledgeError("Return the original id, a label, and both original coordinate columns in each row.")
+        source = self.source(data["input_releases"][0]["source_id"])
+        pair = (longitude_field, latitude_field)
+        if pair not in {("longitude", "latitude"), ("lon", "lat"), ("x_coord", "y_coord")}:
+            raise KnowledgeError("Select original longitude/latitude, lon/lat or x_coord/y_coord columns, in that order.")
+        coordinates = self._published_coordinates(source, data.get("edition_table"), pair, [r["id"] for r in rows])
+        seen = set()
+        for row in rows:
+            key = row["id"]
+            if key in seen:
+                raise KnowledgeError("Show each published point record at most once.")
+            seen.add(key)
+            lon, lat = row[longitude_field], row[latitude_field]
+            if (not all(type(v) in {int, float} and math.isfinite(v) for v in (lon, lat)) or
+                    not -180 <= lon <= 180 or not -90 <= lat <= 90 or coordinates.get(key) != (lon, lat)):
+                raise KnowledgeError("Every displayed point must match its original published coordinates. Use a table for unresolved locations.")
+        exhibit = {"kind": "map", "representation": "points", "title": title[:160], "label_field": label_field,
+                   "longitude_field": longitude_field, "latitude_field": latitude_field,
+                   "evidence_id": evidence_id, "point_count": len(rows)}
+        ledger.artifacts[(evidence_id, "points", label_field)] = exhibit
+        return exhibit
+
+    def _published_coordinates(self, source, edition_table, fields, row_ids):
+        component = self.edition_tables.get(source["id"], {}).get(edition_table)
+        spec, uri = component if component else (source, self.table_files.get(source["id"]))
+        if not set(fields) <= spec.get("columns", {}).keys():
+            raise KnowledgeError("The published source does not contain these original coordinate fields.")
+        if uri:
+            table = spec["name"] if component else source["table"]
+            values = ",".join('"' + f + '"' for f in fields)
+            slots = ",".join("?" for _ in row_ids)
+            with closing(sqlite3.connect(uri, uri=True)) as db:
+                return {key: (lon, lat) for key, lon, lat in db.execute(
+                    f'SELECT id,{values} FROM "{table}" WHERE id IN ({slots})', row_ids)}
+        selected = set(row_ids)
+        return {r["id"]: tuple(r.get(f) for f in fields) for r in source.get("records", []) if r["id"] in selected}
 
     def query_result(self, evidence_id, sql, ledger):
         return self.calculate_results([evidence_id], sql, ledger)

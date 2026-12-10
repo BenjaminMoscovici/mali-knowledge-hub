@@ -5,8 +5,8 @@ from unittest.mock import patch
 
 import httpx
 
-from companion import Companion, MODES
-from knowledge import Evidence, Knowledge
+from companion import Companion, MODES, model_evidence
+from knowledge import Evidence, Knowledge, KnowledgeError
 
 
 @patch.dict(os.environ, {"MKH_EVIDENCE_PLANNING": "off", "MKH_DEEP_MODEL": "gpt-6.2-sol"})
@@ -61,6 +61,34 @@ class ResearchCoverage(unittest.IsolatedAsyncioTestCase):
             result = await companion.run_tool("query_data", {"source_ids": [lead["id"]],
                 "sql": "SELECT COUNT(*) AS n FROM survey_rows WHERE status = 'in service'"}, ledger)
             self.assertEqual(result["data"]["rows"], [{"n": 1}])
+
+    async def test_query_result_discloses_distinct_queryable_original(self):
+        base = dict(title="Field records", review="published", type="dataset", publisher="Fixture", release="1",
+                    period="2024", geography="National", description="Facility inspection log", topics=[],
+                    url="https://example.org/log", table="sites", columns={"id": "TEXT", "locator": "TEXT"})
+        rows = [{"id": str(i), "locator": f"Row {i}"} for i in range(3)]
+        k = Knowledge(releases=[{**base, "id": "original-log", "records": rows},
+                               {**base, "id": "derived-log", "records": rows[:1], "derived_from": ["original-log"]}])
+        proof = k.query(["derived-log"], "SELECT COUNT(*) AS n FROM sites", Evidence(k, False))
+        visible = model_evidence(proof, k)["data"]
+        self.assertEqual(visible["rows"], [{"n": 1}])
+        self.assertEqual(visible["original_data_leads"][0]["source_id"], "original-log")
+        self.assertEqual(visible["original_data_leads"][0]["table"], "sites")
+
+    async def test_marker_map_uses_verified_issued_coordinates(self):
+        source = dict(id="station-log", title="Station log", review="published", type="dataset", publisher="Fixture",
+                      release="1", period="2024", geography="National", description="Monitoring stations", topics=[],
+                      url="https://example.org/stations", table="stations",
+                      columns={"id": "TEXT", "locator": "TEXT", "name": "TEXT", "longitude": "REAL", "latitude": "REAL"},
+                      records=[dict(id="a", locator="Row A", name="Canal crossing", longitude=1.2, latitude=2.3)])
+        k = Knowledge(releases=[source])
+        ledger = Evidence(k, False)
+        item = k.query([source["id"]], "SELECT id, name, longitude, latitude FROM stations", ledger)
+        output = k.present_points(item["id"], "Station locations", "name", "longitude", "latitude", ledger)
+        self.assertEqual((output["representation"], output["point_count"]), ("points", 1))
+        fabricated = k.query([source["id"]], "SELECT id,name,7 AS longitude,latitude FROM stations", ledger)
+        with self.assertRaisesRegex(KnowledgeError, "original published coordinates"):
+            k.present_points(fabricated["id"], "Altered station locations", "name", "longitude", "latitude", ledger)
 
     async def test_a_valid_citation_does_not_close_an_uncovered_issue(self):
         for blocked in (False, True):

@@ -111,10 +111,55 @@ async function regionalMap(canvas, rows, figure, item) {
   ctx.fillText(`${figure.value_field} · ${range}${figure.scale === "log" ? " (log scale)" : ""}  |  Grey = no value`, 18, 450, canvas.width - 36);
 }
 
+function pointMap(canvas, rows, figure) {
+  const longitude = rows.map(row => row[figure.longitude_field]);
+  const latitude = rows.map(row => row[figure.latitude_field]);
+  const span = (values) => {
+    const min = Math.min(...values), max = Math.max(...values);
+    const padding = Math.max(.03, (max - min) * .09);
+    return [min - padding, max + padding];
+  };
+  const [west, east] = span(longitude), [south, north] = span(latitude);
+  const cosine = Math.max(.12, Math.cos((south + north) * Math.PI / 360));
+  const scale = Math.min(625 / ((east - west) * cosine), 340 / (north - south));
+  const width = (east - west) * cosine * scale, height = (north - south) * scale;
+  const left = (canvas.width - width) / 2, top = 36 + (340 - height) / 2;
+  const x = value => left + (value - west) * cosine * scale;
+  const y = value => top + (north - value) * scale;
+  canvas.height = 466;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.strokeStyle = "#c2d6d0";
+  ctx.strokeRect(left, top, width, height);
+  ctx.font = "13px system-ui";
+  ctx.fillStyle = "#355a52";
+  for (let i = 0; i <= 4; i++) {
+    const lon = west + (east - west) * i / 4, lat = south + (north - south) * i / 4;
+    ctx.beginPath();
+    ctx.moveTo(x(lon), top); ctx.lineTo(x(lon), top + height);
+    ctx.moveTo(left, y(lat)); ctx.lineTo(left + width, y(lat));
+    ctx.stroke();
+    if (width > 230 || i % 4 === 0) ctx.fillText(lon.toFixed(2) + "°", x(lon) - 15, top + height + 18);
+    if (height > 90 || i % 4 === 0) ctx.fillText(lat.toFixed(2) + "°", left - 48, y(lat) + 4);
+  }
+  ctx.font = "16px system-ui";
+  rows.forEach((row, i) => {
+    const lon = row[figure.longitude_field], lat = row[figure.latitude_field];
+    ctx.beginPath();
+    ctx.arc(x(lon), y(lat), 5, 0, Math.PI * 2);
+    ctx.fillStyle = "#256b61";
+    ctx.fill();
+    ctx.fillStyle = "#183e38";
+    ctx.fillText(String(i + 1), x(lon) + 7, y(lat) + 5);
+  });
+  ctx.fillText(`${rows.length} published reference positions · WGS84 longitude / latitude`, 18, 445);
+}
+
 function exhibit(figure, item) {
   const box = el("figure", "exhibit");
   const caption = el("figcaption", "", figure.title);
-  const rows = item.data.rows;
+  const rows = figure.representation === "points" ? item.data.rows.map((row, i) => ({marker: i + 1, ...row})) : item.data.rows;
   box.append(caption);
   if (figure.kind !== "table") {
     const canvas = el("canvas");
@@ -123,7 +168,8 @@ function exhibit(figure, item) {
     canvas.setAttribute("role", "img");
     box.append(canvas);
     if (figure.kind === "chart") bars(canvas, rows, figure.label_field, figure.value_field);
-    if (figure.kind === "map") canvas.rendered = regionalMap(canvas, rows, figure, item).catch(() => {
+    if (figure.representation === "points") pointMap(canvas, rows, figure);
+    else if (figure.kind === "map") canvas.rendered = regionalMap(canvas, rows, figure, item).catch(() => {
       canvas.replaceWith(el("p", "evidence-meta", "The map could not load. The source values are listed below."));
     });
     const details = el("details");

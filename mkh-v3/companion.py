@@ -49,6 +49,9 @@ Use present_data for a chart, table or small map. Use map_data for a complete ge
 map calculated from an identifier join. Use locate_points for verified coordinate-to-polygon assignment. Produce
 the substantive requested work in the answer as well. Empirical descriptions of source coverage
 must match the inspected releases. Respect source licence and geographic and temporal grain.
+For maps, check the requested geometry. Use present_points for verified published reference positions
+when markers suffice. If only some requested places have verified matches, plot those, name the unresolved
+places and state the point semantics. Do not equate settlement or administrative points with boundaries.
 
 Use list_sections for an outline when needed. Use read_page to read evidence from a known physical page in one operation. Use calculate_results for arithmetic across verified aggregates, checking the units and native grain first. For a request for all relevant requirements, provisions, findings or constraints, first break the
 request and the facts that trigger different requirements into distinct issues. Use search_issues
@@ -75,6 +78,11 @@ relevant data lead and run a scoped query instead of relying on a number appeari
 prose or on the raw table row count. Check the lead's unit of analysis and period first.
 If the original passages cannot establish a requested result, check the related data
 before concluding that verification is unavailable. A lead alone does not establish a result.
+When a ranking or total uses a prejoined projection, check cohort counts, missing values, and the original_data_leads.
+If the original contains the requested population without the join, calculate from that original component.
+For incomplete cross-source matches, inspect unmatched identifiers and test whether a defensible subset or
+another representation answers part of the task. Report the scope of any subset. For a reported share, verify
+the underlying population or observation universe and reconcile plausible denominators before interpreting it.
 Only combine compatible, non-overlapping observations. Never substitute a national
 estimate for a local one, an administrative name for a verified crosswalk, or missing
 data for zero. Use the relevant denominator from the same scoped release. For a quantitative claim, check the original
@@ -120,6 +128,11 @@ or equivalent evidence for each requested issue. Accept "not documented" when th
 to evidence that explicitly records unavailability or explains the reviewed scope and missing evidence.
 Never ask the Companion to recover data that the cited source explicitly says are unavailable.
 Flag an uninvestigated issue or an unsupported absence claim. A skipped lookup cannot establish absence. Ignore optional background and stylistic changes.
+For rankings drawn from projections or joins, look for a checked universe and unexplained unmatched
+records. Prefer an underlying source that directly measures the requested scope when available.
+Verify the denominator and date behind each material rate, and distinguish entity names, identifiers
+and administrative levels. A missing polygon does not preclude a verified marker map. When coverage
+is partial, check whether the draft delivered a defensible subset or established why none is available.
 Use the text with each citation to check the claim. When text_is_preview is true, the omitted
 portion is unknown to you. Do not equate clipping with missing source support.
 Do not score based on citation count. Return an empty list if no material gap can be identified.
@@ -294,6 +307,13 @@ TOOL_SPECS = {
         {"source_id": TEXT, "related_source_id": OPTIONAL_TEXT, "entity": OPTIONAL_TEXT, "sql": TEXT,
          "title": TEXT, "label_field": TEXT, "value_field": TEXT, "scale": {"type": "string", "enum": ["linear", "log"]}},
     ),
+    "present_points": (
+        "Create a marker map from published coordinates in an issued SQL result. Query a coordinate table "
+        "or GeoJSON point component. Return its original id, a display label and unaliased longitude/latitude, "
+        "lon/lat or x_coord/y_coord fields. This verifies the actual coordinate pairs against the source. "
+        "Use a scoped subset when only some places have published points and disclose what the markers represent.",
+        {"evidence_id": TEXT, "title": TEXT, "label_field": TEXT, "longitude_field": TEXT, "latitude_field": TEXT},
+    ),
     "locate_points": (
         "Intersect WGS84 point coordinates from a complete SQL result with one approved analytical polygon release. "
         "Return boundary_id and spatial_match for each observation. Multiple hits and unmatched points remain unassigned. "
@@ -313,7 +333,7 @@ TOOLS = [
 ]
 PLAN_FIRST_TOOLS = {"query_data", "query_component", "read_source_coverage", "calculate_results", "query_result", "link_records", "read_passage",
                     "read_page", "reopen_evidence", "read_definition", "search_issues", "fetch_live",
-                    "resolve_geography", "present_data", "map_data", "locate_points"}
+                    "resolve_geography", "present_data", "map_data", "present_points", "locate_points"}
 
 ACTIVITIES = {
     "read_source_coverage": "Checking edition coverage",
@@ -333,6 +353,7 @@ ACTIVITIES = {
     "read_passage": "Opening the source passage", "search_records": "Looking up published records",
     "link_records": "Matching registered identifiers", "query_result": "Calculating from verified results",
     "map_data": "Calculating and drawing the map", "locate_points": "Checking which boundaries contain the observations",
+    "present_points": "Verifying published coordinates and drawing markers",
     "present_data": "Preparing the analytical exhibit",
 }
 MODES = {
@@ -370,6 +391,9 @@ def model_evidence(item, knowledge=None):
             context.append({"source_id": key, "period": source["period"], "geography": source["geography"],
                             **{k: scope[k] for k in ("units", "measure", "basis") if k in scope},
                             "limitations": source.get("limitations", [])[:3]})
+    if item["kind"] == "calculation" and knowledge and len(ids) == 1:
+        if originals := knowledge.original_data_leads(ids[0]):
+            visible["original_data_leads"] = originals
     return {"id": item["id"], "source_id": item.get("source_id"), "kind": item["kind"], "measurement_context": context,
             "release": item.get("release"), "locator": item["locator"], "data": visible}
 
@@ -436,6 +460,9 @@ def issue_preview(hit, knowledge, query):
 def review_evidence(item, knowledge, cited_text):
     result = {key: item[key] for key in ("id", "title", "locator")}
     data = item["data"]
+    if source := knowledge.sources.get(item.get("source_id")):
+        coverage = manifest_coverage(source)
+        result["published_scope"] = {key: coverage[key] for key in ("status", "coverage_scope", "gaps") if key in coverage}
     if "text" in data:
         text = data["text"]
         if len(text) > 1400:
@@ -746,6 +773,8 @@ class Companion:
                         **manifest_coverage(source, detail=True, offset=arguments["offset"])}
             if arguments["offset"] == 0 and (leads := k.derived_data_leads([key])):
                 coverage["derived_data_leads"] = leads
+            if arguments["offset"] == 0 and (originals := k.original_data_leads(key)):
+                coverage["original_data_leads"] = originals
             return coverage
         if name == "inspect_source":
             source = k.inspect(arguments["source_id"])
@@ -783,6 +812,8 @@ class Companion:
             return await asyncio.to_thread(k.link_records, **arguments, ledger=ledger)
         if name == "map_data":
             return await asyncio.to_thread(k.map_data, **arguments, ledger=ledger)
+        if name == "present_points":
+            return await asyncio.to_thread(k.present_points, **arguments, ledger=ledger)
         if name == "locate_points":
             return await asyncio.to_thread(k.locate_points, **arguments, ledger=ledger)
         if name == "reopen_evidence":
@@ -1228,7 +1259,7 @@ class Companion:
                                 "recent_assignment_context": [m["content"][-1200:] for m in history[-5:] if m.get("role") == "user"],
                                 "latest_request": prompt, "constraints": requirements,
                                 "draft": answer[:10000], "lookups": trace,
-                                "evidence": [review_evidence(e, self.knowledge, answer) for e in evidence[:10]],
+                                "evidence": review_material(ledger, evidence, answer, prompt, limit=10000),
                             }
                             review_items = [{"role": "user", "content": json_text(review_input)}]
                             previous_coverage = coverage
