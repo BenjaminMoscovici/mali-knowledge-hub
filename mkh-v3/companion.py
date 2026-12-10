@@ -309,8 +309,9 @@ TOOL_SPECS = {
     ),
     "present_points": (
         "Create a marker map from published coordinates in an issued SQL result. Query a coordinate table "
-        "or GeoJSON point component. Return its original id, a display label and unaliased longitude/latitude, "
-        "lon/lat or x_coord/y_coord fields. This verifies the actual coordinate pairs against the source. "
+        "or GeoJSON point component. Return the original id, label column (such as name), and "
+        "longitude/latitude, lon/lat or x_coord/y_coord columns, all under their original names. "
+        "The tool verifies both the label and the coordinate pair against the original row. "
         "Use a scoped subset when only some places have published points and disclose what the markers represent.",
         {"evidence_id": TEXT, "title": TEXT, "label_field": TEXT, "longitude_field": TEXT, "latitude_field": TEXT},
     ),

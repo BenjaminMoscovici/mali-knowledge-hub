@@ -599,35 +599,38 @@ class Knowledge:
         pair = (longitude_field, latitude_field)
         if pair not in {("longitude", "latitude"), ("lon", "lat"), ("x_coord", "y_coord")}:
             raise KnowledgeError("Select original longitude/latitude, lon/lat or x_coord/y_coord columns, in that order.")
-        coordinates = self._published_coordinates(source, data.get("edition_table"), pair, [r["id"] for r in rows])
+        published = self._published_point_values(source, data.get("edition_table"), (label_field, *pair),
+                                                 [r["id"] for r in rows])
         seen = set()
         for row in rows:
             key = row["id"]
             if key in seen:
                 raise KnowledgeError("Show each published point record at most once.")
             seen.add(key)
+            label = row[label_field]
             lon, lat = row[longitude_field], row[latitude_field]
-            if (not all(type(v) in {int, float} and math.isfinite(v) for v in (lon, lat)) or
-                    not -180 <= lon <= 180 or not -90 <= lat <= 90 or coordinates.get(key) != (lon, lat)):
-                raise KnowledgeError("Every displayed point must match its original published coordinates. Use a table for unresolved locations.")
+            if (not isinstance(label, str) or not label.strip() or
+                    not all(type(v) in {int, float} and math.isfinite(v) for v in (lon, lat)) or
+                    not -180 <= lon <= 180 or not -90 <= lat <= 90 or published.get(key) != (label, lon, lat)):
+                raise KnowledgeError("Every displayed label and coordinate pair must match the original point record. Use a table for unresolved locations.")
         exhibit = {"kind": "map", "representation": "points", "title": title[:160], "label_field": label_field,
                    "longitude_field": longitude_field, "latitude_field": latitude_field,
                    "evidence_id": evidence_id, "point_count": len(rows)}
         ledger.artifacts[(evidence_id, "points", label_field)] = exhibit
         return exhibit
 
-    def _published_coordinates(self, source, edition_table, fields, row_ids):
+    def _published_point_values(self, source, edition_table, fields, row_ids):
         component = self.edition_tables.get(source["id"], {}).get(edition_table)
         spec, uri = component if component else (source, self.table_files.get(source["id"]))
         if not set(fields) <= spec.get("columns", {}).keys():
-            raise KnowledgeError("The published source does not contain these original coordinate fields.")
+            raise KnowledgeError("The published source does not contain these original label and coordinate fields.")
         if uri:
             table = spec["name"] if component else source["table"]
-            values = ",".join('"' + f + '"' for f in fields)
+            columns = ",".join('"' + f.replace('"', '""') + '"' for f in fields)
             slots = ",".join("?" for _ in row_ids)
             with closing(sqlite3.connect(uri, uri=True)) as db:
-                return {key: (lon, lat) for key, lon, lat in db.execute(
-                    f'SELECT id,{values} FROM "{table}" WHERE id IN ({slots})', row_ids)}
+                return {key: tuple(values) for key, *values in db.execute(
+                    f'SELECT id,{columns} FROM "{table}" WHERE id IN ({slots})', row_ids)}
         selected = set(row_ids)
         return {r["id"]: tuple(r.get(f) for f in fields) for r in source.get("records", []) if r["id"] in selected}
 

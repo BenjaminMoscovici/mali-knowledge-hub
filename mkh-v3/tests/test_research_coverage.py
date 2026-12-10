@@ -87,8 +87,11 @@ class ResearchCoverage(unittest.IsolatedAsyncioTestCase):
         output = k.present_points(item["id"], "Station locations", "name", "longitude", "latitude", ledger)
         self.assertEqual((output["representation"], output["point_count"]), ("points", 1))
         fabricated = k.query([source["id"]], "SELECT id,name,7 AS longitude,latitude FROM stations", ledger)
-        with self.assertRaisesRegex(KnowledgeError, "original published coordinates"):
+        with self.assertRaisesRegex(KnowledgeError, "original point record"):
             k.present_points(fabricated["id"], "Altered station locations", "name", "longitude", "latitude", ledger)
+        renamed = k.query([source["id"]], "SELECT id,'Airport' AS name,longitude,latitude FROM stations", ledger)
+        with self.assertRaisesRegex(KnowledgeError, "original point record"):
+            k.present_points(renamed["id"], "Altered station label", "name", "longitude", "latitude", ledger)
 
     async def test_a_valid_citation_does_not_close_an_uncovered_issue(self):
         for blocked in (False, True):
