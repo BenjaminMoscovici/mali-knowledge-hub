@@ -141,7 +141,7 @@ class SearchIndex:
             scale = 1.2 * (0.25 + 0.75 * e["length"] / max(1, self.mean_length))
             score = sum(math.log1p((len(self.entries) - self.df[t] + 0.5) / (self.df[t] + 0.5))
                         * f * 2.2 / (f + scale) for t in terms if (f := e["counts"].get(t)))
-            if i in self.precomputed:
+            if i in self.precomputed or e["kind"] == "source":
                 score += sum(weight * math.log1p((len(self.entries)-self.df[t]+.5)/(self.df[t]+.5))
                              * f * 2.2/(f+scale) for t,weight in related.items() if (f:=e["counts"].get(t)))
             if score:
@@ -159,7 +159,12 @@ class SearchIndex:
         # For discovery, take the best hit per release in each ranking. A source
         # with multiple formats or many similar rows still gets one vote per channel.
         ranks = Counter()
-        for scores, weight in ((lexical, 1.6), (semantic, 1), (exact_headings, 4)):
+        channels = [(lexical, 1.6), (semantic, 1), (exact_headings, 4)]
+        if kind is None:
+            # Give an exact catalogue description its own vote. A source must not lose
+            # discoverability merely because other releases have more indexed passages.
+            channels.append(({i: score for i, score in lexical.items() if self.entries[i]["kind"] == "source"}, 2.6))
+        for scores, weight in channels:
             ordered = sorted(scores, key=scores.get, reverse=True)
             if kind is None:
                 ordered = list(dict.fromkeys(self.entries[i]["source"]["id"] for i in ordered))

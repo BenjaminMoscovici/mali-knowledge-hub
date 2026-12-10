@@ -2953,6 +2953,70 @@
         }
       ],
       "related_editions": []
+    },
+    "mkh-mali-administrative-register-2023": {
+      "logical_source_id": "SRC-1ea44df0106777e7",
+      "categories": [
+        "C04",
+        "C02"
+      ],
+      "classification_basis": "Published geographical components and legal register",
+      "anchor": {
+        "id": "mkh-mali-administrative-register-2023",
+        "title": "Mali administrative register · communes, cercles, regions and Bamako · 2023 reform",
+        "publication_date": "2023-03-13",
+        "reference_period": "2023 reform",
+        "format": "Structured register and original source references"
+      },
+      "institutions": [
+        {
+          "name": "République du Mali · COD-AB / INSTAT corroboration",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": []
+    },
+    "mkh-mali-commune-boundaries-historical": {
+      "logical_source_id": "DNCT-ARCHIVE-PRE-REFORM",
+      "categories": [
+        "C04"
+      ],
+      "classification_basis": "Published geographical components and legal register",
+      "anchor": {
+        "id": "mkh-mali-commune-boundaries-historical",
+        "title": "Mali historical commune boundaries and area · DNCT/DNP/OCHA",
+        "publication_date": "2021-11-10",
+        "reference_period": "Pre-reform boundaries (publisher valid-on 2015-04-08)",
+        "format": "GeoJSON polygon projection"
+      },
+      "institutions": [
+        {
+          "name": "DNCT / DNP / OCHA Mali",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": []
+    },
+    "mkh-mali-cercle-boundaries-cod-v03": {
+      "logical_source_id": "COD",
+      "categories": [
+        "C04"
+      ],
+      "classification_basis": "Published geographical components and legal register",
+      "anchor": {
+        "id": "mkh-mali-cercle-boundaries-cod-v03",
+        "title": "Mali cercle boundaries · COD-AB v03 · 2025",
+        "publication_date": "2025-09-04",
+        "reference_period": "COD-AB v03",
+        "format": "GeoJSON polygon projection"
+      },
+      "institutions": [
+        {
+          "name": "OCHA FISS / HDX",
+          "role": "Publisher or catalogue authority"
+        }
+      ],
+      "document_types": []
     }
   }
 }

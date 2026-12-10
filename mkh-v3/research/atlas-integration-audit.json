@@ -278,12 +278,13 @@
       "details": []
     },
     "mli-inv-000125": {
-      "release": "HDX CSV ADM3 · projection 2018 · edition package 2493fb7d7553",
+      "release": "HDX CSV ADM3 · projection 2018 · edition package 2493fb7d7553 · historical P-code verified",
       "status": "complete",
       "original_check": "Original bytes match the registered SHA-256.",
       "checks": [
         "1 edition tables passed schema, row-count and checksum checks.",
-        "All 701 delimited rows reconciled to original cell values."
+        "All 701 delimited rows reconciled to original cell values.",
+        "Historic DNCT/DNP commune code relationships verified against all 701 polygon and population records. There are 697 exact matches."
       ],
       "next_needed": "",
       "outcome": "complete",
@@ -2649,6 +2650,56 @@
         "The World Bank data terms cover published numerical data. An exact whole-publication grant for this Poverty and Equity Brief was not established."
       ],
       "next_action": "Request the complete dated data behind this Poverty and Equity Brief under the World Bank data terms. Request a separate whole-publication grant for the PDF and its editorial materials."
+    },
+    "mkh-mali-administrative-register-2023": {
+      "release": "2023 legal geography · COD v03 2025 · INSTAT 2023 projected population · 1e7cf687234d",
+      "status": "partial",
+      "outcome": "partial",
+      "original_check": "Registered originals and source relationships verified.",
+      "checks": [
+        "Reconciled all 815 Article 4 commune codes on physical PDF pages 2–21, with 792 two-engine OCR agreements and 23 visual checks.",
+        "The COD-AB workbook and legal commune prefixes match all 159 non-Bamako cercle codes. Article 2 lists 19 regions and the separate Bamako law enumerates seven arrondissements.",
+        "Matched 726 commune projections without inferring the remaining links."
+      ],
+      "details": [
+        "Authoritative roster for the verified 2023 laws; no independently verified later nationwide replacement was found.",
+        "Commune polygons for the post-reform register and a whole-country historical-to-current crosswalk are unavailable.",
+        "Identifiers and printed labels are reconciled against the official roster. Population is attached only where exact scoped comparisons establish a one-to-one match."
+      ],
+      "blocker_category": "Unverified additional coverage",
+      "next_action": "Obtain a publisher-verified post-reform polygon release and review the remaining projected population links."
+    },
+    "mkh-mali-commune-boundaries-historical": {
+      "release": "Pre-reform geography · 2021 archive (source valid-on 2015-04-08) · a6adaf7c9b7e",
+      "status": "partial",
+      "outcome": "partial",
+      "original_check": "Registered originals and source relationships verified.",
+      "checks": [
+        "Independently verified 701 original WGS84 commune polygons and all parent codes, with no invalid individual polygon topology.",
+        "Joined exactly 697 projection IDs on the same historical commune P-code and matching parent codes. Four IDs are unmatched on each side."
+      ],
+      "details": [
+        "Pre-reform boundary geometry; it cannot represent the current commune roster.",
+        "Four polygon P-codes and four DNP projection P-codes are unmatched. Missing values are not zero.",
+        "The archive includes Bamako subdivisions in its historical communes level."
+      ],
+      "blocker_category": "Unverified additional coverage",
+      "next_action": "Obtain a verified crosswalk for the four unmatched shapes and projection identifiers before adding them to a density calculation."
+    },
+    "mkh-mali-cercle-boundaries-cod-v03": {
+      "release": "COD-AB v03 · valid from 2025-09-04 · 6310047521b3",
+      "status": "complete",
+      "outcome": "complete",
+      "original_check": "Registered originals and source relationships verified.",
+      "checks": [
+        "All 160 ADM2 GeoJSON polygons and workbook rows match by code and parent. One Bamako district proxy is distinguished from 159 cercles.",
+        "Area was computed on the original polygons using an ellipsoidal WGS84 method."
+      ],
+      "details": [
+        "Operational COD-AB boundary edition. There are no current commune polygons in the approved archive."
+      ],
+      "blocker_category": null,
+      "next_action": ""
     }
   }
 }

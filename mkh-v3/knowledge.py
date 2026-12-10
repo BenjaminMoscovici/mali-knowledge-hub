@@ -101,7 +101,7 @@ class Evidence:
             relationship = item["data"].get("relationship") or {}
             if len(inputs) > 1 and relationship.get("entity") not in source.get("entity_keys", {}):
                 raise KnowledgeError("Mapping multiple inputs requires a registered geographic relationship to the boundary release.")
-            boundaries = source["geometries"]
+            boundaries = self.knowledge.boundaries(source["id"])
             code_column = source["map_key"]
             # A display label may be a place name or an SQL alias. Bind the geometry
             # using the release's data values; never infer cross-vintage place matches.
@@ -170,6 +170,7 @@ class Knowledge:
         self.sources = {}
         self.table_files = {}
         self.edition_tables = {}
+        self.geometry_assets = {}
         self.directory = Path(directory)
         directory = Path(directory)
         if releases is None:
@@ -260,6 +261,18 @@ class Knowledge:
             raise KnowledgeError("The requested source is outside the published catalogue.")
         return self.sources[source_id]
 
+    def boundaries(self, source_id):
+        from spatial import load_geometry
+
+        source = self.source(source_id)
+        if not source.get("map_key"):
+            raise KnowledgeError("Choose a release with published display boundaries.")
+        if "geometry_snapshot" not in source:
+            return source["geometries"]
+        if source_id not in self.geometry_assets:
+            self.geometry_assets[source_id] = load_geometry(self.directory, source["geometry_snapshot"])
+        return self.geometry_assets[source_id]
+
     @staticmethod
     def describes(source):
         return {k: v for k, v in source.items() if k not in
@@ -286,7 +299,7 @@ class Knowledge:
             matches = [self.sources[key] for key in sorted(self.sources)
                        if has_source_kind(self.sources[key], kind)]
         page = matches[offset:offset + page_size]
-        fields = ("id", "title", "type", "publisher", "period", "geography", "description", "table", "entity_keys")
+        fields = ("id", "title", "type", "publisher", "period", "geography", "description", "table", "entity_keys", "map_key")
         return {"catalogue_total": len(self.sources), "matching_total": len(matches), "offset": offset,
                 "next_offset": offset + len(page) if offset + len(page) < len(matches) else None,
                 "sources": [{**{k:s[k] for k in fields if k in s}, "operations":self.operations(s),
@@ -310,6 +323,10 @@ class Knowledge:
             operations.append("resolve_geography")
         if source.get("entity_keys"):
             operations.append("link_records")
+        if source.get("map_key"):
+            operations.append("map_data")
+        if source.get("geometry_snapshot", {}).get("role") == "analytical":
+            operations.append("locate_points")
         if source.get("adapter") == "world_bank_wdi" and source.get("series"):
             operations.append("fetch_live")
         return operations
@@ -410,7 +427,7 @@ class Knowledge:
             ]
         return detail
 
-    def query(self, source_ids, sql, ledger):
+    def query(self, source_ids, sql, ledger, *, for_map=False):
         if not isinstance(source_ids, list) or not 1 <= len(source_ids) <= 3:
             raise KnowledgeError("Select one to three published tables.")
         sources = [self.source(s) for s in dict.fromkeys(source_ids)]
@@ -418,7 +435,7 @@ class Knowledge:
             raise KnowledgeError("SQL uses published structured datasets and reference tables.")
         if len(sources) > 1:
             raise KnowledgeError("Use link_records with a shared registered identifier to join releases.")
-        return self._calculate(sources, sql, ledger, sources)
+        return self._calculate(sources, sql, ledger, sources, for_map=for_map)
 
     def query_component(self, source_id, table, sql, ledger):
         source = self.source(source_id)
@@ -429,7 +446,7 @@ class Knowledge:
         return self._calculate([{"table": table, "columns": spec["columns"]}], sql, ledger, [source],
                                edition=(spec, uri))
 
-    def link_records(self, left_id, right_id, entity, sql, ledger):
+    def link_records(self, left_id, right_id, entity, sql, ledger, *, for_map=False):
         left, right = self.source(left_id), self.source(right_id)
         lk, rk = [s.get("entity_keys", {}).get(entity) for s in [left, right]]
         if left_id == right_id or not lk or not rk or lk not in left["columns"] or rk not in right["columns"]:
@@ -460,7 +477,56 @@ class Knowledge:
                     "left_missing_keys": sum(r[lk] in (None, "") for r in left["records"]),
                     "right_missing_keys": sum(r[rk] in (None, "") for r in right["records"])}
         return self._calculate([{"table": "linked", "columns": columns, "records": pairs}], sql,
-                               ledger, [left, right], relation=relation)
+                               ledger, [left, right], relation=relation, for_map=for_map)
+
+    def map_data(self, source_id, related_source_id, entity, sql, title, label_field, value_field, scale, ledger):
+        ledger.requested_figures.add("map")
+        self.boundaries(source_id)
+        if scale not in {"linear", "log"}:
+            raise KnowledgeError("Select a linear or logarithmic scale.")
+        if related_source_id:
+            item = self.link_records(source_id, related_source_id, entity, sql, ledger, for_map=True)
+        else:
+            item = self.query([source_id], sql, ledger, for_map=True)
+        if scale == "log" and any(isinstance(v, (int, float)) and v < 0 for v in
+                                  (row.get(value_field) for row in item["data"]["rows"])):
+            raise KnowledgeError("Logarithmic maps require nonnegative values. Choose a linear scale.")
+        figure = ledger.present(item["id"], "map", title, label_field, value_field)
+        figure["scale"] = scale
+        data = item["data"]
+        return {"exhibit": figure, "mapped_rows": len(data["rows"]), "boundary_count": len(self.boundaries(source_id)),
+                "evidence_id": item["id"], "sample": data["rows"][:4], "relationship": data.get("relationship"),
+                "releases": [{key: version[key] for key in ("source_id", "release", "period")} for version in data["input_releases"]]}
+
+    def locate_points(self, evidence_id, boundary_source_id, latitude_field, longitude_field, ledger):
+        from spatial import locate_points
+
+        item = ledger.items.get(evidence_id)
+        if not item or not ledger.allowed(item) or item.get("kind") != "calculation":
+            raise KnowledgeError("Select a current calculation over published records with coordinate columns.")
+        data = item["data"]
+        if not data.get("rows") or data.get("truncated") or len(data["rows"]) > 100:
+            raise KnowledgeError("Filter to a complete bounded result with point coordinates first.")
+        boundary = self.source(boundary_source_id)
+        if boundary.get("geometry_snapshot", {}).get("role") != "analytical":
+            raise KnowledgeError("Choose a boundary release with published analytical polygons for spatial assignment.")
+        rows, counts = locate_points(self.boundaries(boundary_source_id), data["rows"], latitude_field, longitude_field)
+        label = next(iter(boundary.get("place_fields", [])), None)
+        if label:
+            if "boundary_label" in data["rows"][0]:
+                raise KnowledgeError("Omit the reserved boundary_label input alias.")
+            names = {row[boundary["map_key"]]: row.get(label) for row in boundary.get("records", [])}
+            for row in rows:
+                row["boundary_label"] = names.get(row["boundary_id"])
+        by_source = {record["source_id"]: record for record in data["input_releases"]}
+        by_source[boundary_source_id] = {"source_id": boundary_source_id, "release": boundary["release"],
+                                         "fingerprint": self.stamps[boundary_source_id], "period": boundary["period"],
+                                         "url": boundary["url"]}
+        return ledger.add(boundary, "calculation", "Point-in-polygon assignment against a published boundary release",
+                          {"rows": rows, "input_releases": list(by_source.values()), "input_records": data.get("input_records", []),
+                           "relationship": {"method": "WGS84 point covered by one original polygon; multiple or no hits remain unassigned",
+                                            "parent_evidence_id": evidence_id, **counts}, "sql": data.get("sql"), "truncated": False},
+                          related_sources=[key for key in by_source if key != boundary_source_id])
 
     def query_result(self, evidence_id, sql, ledger):
         return self.calculate_results([evidence_id], sql, ledger)
@@ -494,7 +560,7 @@ class Knowledge:
             sources.update((sid, self.source(sid)) for sid in ids)
         return self._calculate(tables, sql, ledger, list(sources.values()), parents=parents)
 
-    def _calculate(self, tables, sql, ledger, sources, parents=(), relation=None, edition=None):
+    def _calculate(self, tables, sql, ledger, sources, parents=(), relation=None, edition=None, for_map=False):
         if not isinstance(sql, str) or not 1 <= len(sql) <= 4000:
             raise KnowledgeError("Provide a single SQL SELECT, up to 4,000 characters.")
 
@@ -546,11 +612,14 @@ class Knowledge:
             columns = [column[0] for column in cursor.description]
             if len(columns) != len(set(columns)):
                 raise KnowledgeError("Use distinct output column names.")
-            raw_rows = cursor.fetchmany(31)
+            row_limit = 2000 if for_map else 30
+            raw_rows = cursor.fetchmany(row_limit + 1)
+            if for_map and (len(raw_rows) > row_limit or len(columns) > 8):
+                raise KnowledgeError("Map queries must return at most 2,000 rows and eight columns.")
             if any(isinstance(value, bytes) for row in raw_rows for value in row):
                 raise KnowledgeError("Binary SQL results are outside the analytical result contract.")
-            rows = [dict(zip(columns, row)) for row in raw_rows[:30]]
-            if len(json_text(rows)) > 14000:
+            rows = [dict(zip(columns, row)) for row in raw_rows[:row_limit]]
+            if len(json_text(rows)) > (180000 if for_map else 14000):
                 raise KnowledgeError("The result is too large. Select fewer rows or columns.")
         except (sqlite3.Error, OverflowError, ValueError) as error:
             if isinstance(error, KnowledgeError):
@@ -597,7 +666,7 @@ class Knowledge:
                 derivation["parent_results"] = {table["table"]: parent for table, parent in zip(tables, provenance)}
         return ledger.add(sources[0], "calculation", "Reproducible SQL over approved release snapshots", {
             "sql": sql, "input_releases": releases, "input_records": input_locations,
-            "rows": rows, "truncated": len(raw_rows) > 30, **derivation,
+            "rows": rows, "truncated": len(raw_rows) > row_limit, **({"map_rows": len(rows)} if for_map else {}), **derivation,
         }, related_sources=[s["id"] for s in sources[1:]])
 
     async def live(self, source_id, series_code, start_year, end_year, ledger, client: httpx.AsyncClient):

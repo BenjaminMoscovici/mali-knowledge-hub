@@ -86,6 +86,8 @@ async function regionalMap(canvas, rows, figure, item) {
   const values = new Map(rows.map((r) => [r[figure.map_field || figure.label_field], r[figure.value_field]]));
   const valid = Array.from(values.values()).filter(Number.isFinite);
   const min = Math.min(...valid), max = Math.max(...valid);
+  const transform = figure.scale === "log" ? Math.log1p : (v) => v;
+  const spread = transform(max) - transform(min);
   canvas.height = 466;
   const ctx = canvas.getContext("2d");
   ctx.fillStyle = "white";
@@ -97,7 +99,7 @@ async function regionalMap(canvas, rows, figure, item) {
       ctx.closePath();
     }
     const v = values.get(id);
-    ctx.fillStyle = Number.isFinite(v) ? `hsl(169, 42%, ${max === min ? 42 : 82 - 56 * (v - min) / (max - min)}%)` : "#e9ebea";
+    ctx.fillStyle = Number.isFinite(v) ? `hsl(169, 42%, ${spread === 0 ? 42 : 82 - 56 * (transform(v) - transform(min)) / spread}%)` : "#e9ebea";
     ctx.fill("evenodd");
     ctx.lineWidth = 1;
     ctx.strokeStyle = "#667b75";
@@ -105,7 +107,8 @@ async function regionalMap(canvas, rows, figure, item) {
   }
   ctx.fillStyle = "#263d37";
   ctx.font = "16px system-ui";
-  ctx.fillText(`${figure.value_field} · ${min.toLocaleString()} – ${max.toLocaleString()}  |  Grey = no value`, 18, 450, canvas.width - 36);
+  const range = `${min.toLocaleString()} – ${max.toLocaleString()}`;
+  ctx.fillText(`${figure.value_field} · ${range}${figure.scale === "log" ? " (log scale)" : ""}  |  Grey = no value`, 18, 450, canvas.width - 36);
 }
 
 function exhibit(figure, item) {

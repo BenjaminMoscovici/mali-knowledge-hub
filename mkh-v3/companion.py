@@ -45,7 +45,8 @@ unmatched source rows, repeated records and missing measurements when judging co
 Resolve entities through published identifiers. An identity match connects records; it does not
 establish local delivery, causation or comparable methods. Use search_records for named entities,
 read_passage to read further, and query_result for arithmetic on live or prior result rows.
-Use present_data when a chart, data table or geographic map forms part of the deliverable. Produce
+Use present_data for a chart, table or small map. Use map_data for a complete geographic layer or a
+map calculated from an identifier join. Use locate_points for verified coordinate-to-polygon assignment. Produce
 the substantive requested work in the answer as well. Empirical descriptions of source coverage
 must match the inspected releases. Respect source licence and geographic and temporal grain.
 
@@ -275,9 +276,23 @@ TOOL_SPECS = {
     ),
     "present_data": (
         "Attach an inspectable table, bar chart or map to this answer using result rows from an issued evidence ID. "
-        "Charts and maps already include an accessible data table and CSV. For maps include the published region identifier in the result.",
+        "Charts and maps include a data table and CSV. For maps include the published boundary identifier in the result.",
         {"evidence_id": TEXT, "kind": {"type": "string", "enum": ["table","chart","map"]},
          "title": TEXT, "label_field": OPTIONAL_TEXT, "value_field": OPTIONAL_TEXT},
+    ),
+    "map_data": (
+        "Create a full map and downloadable table from read-only SQL over an approved boundary table. "
+        "Use the published map_key, a label column and a numeric measure. Can render up to 2,000 rows. "
+        "For a second release use a shared registered entity and SQL on linked with l_ and r_ fields. "
+        "Use null related_source_id and entity for a single boundary table. Unmapped places remain grey.",
+        {"source_id": TEXT, "related_source_id": OPTIONAL_TEXT, "entity": OPTIONAL_TEXT, "sql": TEXT,
+         "title": TEXT, "label_field": TEXT, "value_field": TEXT, "scale": {"type": "string", "enum": ["linear", "log"]}},
+    ),
+    "locate_points": (
+        "Intersect WGS84 point coordinates from a complete SQL result with one approved analytical polygon release. "
+        "Return boundary_id and spatial_match for each observation. Multiple hits and unmatched points remain unassigned. "
+        "Use resolve_geography or SQL on the boundary source for names and hierarchy. Do not equate spatial containment with membership under a different boundary vintage.",
+        {"evidence_id": TEXT, "boundary_source_id": TEXT, "latitude_field": TEXT, "longitude_field": TEXT},
     ),
     "fetch_live": (
         "Retrieve a citable series through an approved live API using the series code shown by inspect_source.",
@@ -292,7 +307,7 @@ TOOLS = [
 ]
 PLAN_FIRST_TOOLS = {"query_data", "query_component", "read_source_coverage", "calculate_results", "query_result", "link_records", "read_passage",
                     "read_page", "reopen_evidence", "read_definition", "search_issues", "fetch_live",
-                    "resolve_geography", "present_data"}
+                    "resolve_geography", "present_data", "map_data", "locate_points"}
 
 ACTIVITIES = {
     "read_source_coverage": "Checking edition coverage",
@@ -311,6 +326,7 @@ ACTIVITIES = {
     "read_definition": "Checking a published definition", "recall_work": "Reopening earlier assignment evidence",
     "read_passage": "Opening the source passage", "search_records": "Looking up published records",
     "link_records": "Matching registered identifiers", "query_result": "Calculating from verified results",
+    "map_data": "Calculating and drawing the map", "locate_points": "Checking which boundaries contain the observations",
     "present_data": "Preparing the analytical exhibit",
 }
 MODES = {
@@ -329,6 +345,8 @@ def model_evidence(item, knowledge=None):
     data = item["data"]
     if item["kind"] == "calculation":
         visible = {key: data[key] for key in ("rows", "truncated", "relationship", "edition_table") if key in data}
+        if data.get("map_rows"):
+            visible.update(rows=data["rows"][:6], map_rows=data["map_rows"], rows_are_preview=True)
         visible["inputs"] = [r["source_id"] for r in data["input_releases"]]
         visible["sql"] = data.get("sql")
         if data.get("parent_results"):
@@ -749,6 +767,10 @@ class Companion:
             return result
         if name == "link_records":
             return await asyncio.to_thread(k.link_records, **arguments, ledger=ledger)
+        if name == "map_data":
+            return await asyncio.to_thread(k.map_data, **arguments, ledger=ledger)
+        if name == "locate_points":
+            return await asyncio.to_thread(k.locate_points, **arguments, ledger=ledger)
         if name == "reopen_evidence":
             item = ledger.items.get(arguments["evidence_id"])
             if item is None or not ledger.allowed(item):

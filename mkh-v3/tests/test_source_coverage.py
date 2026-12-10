@@ -14,6 +14,7 @@ from knowledge import Evidence, Knowledge, KnowledgeError
 from scripts.build_edition import build_edition
 from scripts.pdf_dual_ocr import corroborate
 from scripts.workbook_structure import unresolved_formulas
+from spatial import locate_points
 
 
 def make_source(raw, terms):
@@ -30,6 +31,17 @@ def make_source(raw, terms):
 
 
 class EditionCoverage(unittest.TestCase):
+    @unittest.skipUnless(importlib.util.find_spec("shapely"), "geometry engine required")
+    def test_spatial_assignment_reports_overlaps_and_unmatched_points(self):
+        def polygon(west, east):
+            return {"type": "Polygon", "coordinates": [[[west, 0], [east, 0], [east, 2], [west, 2], [west, 0]]]}
+
+        rows, summary = locate_points({"a": polygon(0, 2), "b": polygon(2, 4)}, [
+            {"x": 1, "y": 1}, {"x": 2, "y": 1}, {"x": 5, "y": 1}, {"x": None, "y": 1},
+        ], "y", "x")
+        self.assertEqual([r["boundary_id"] for r in rows], ["a", None, None, None])
+        self.assertEqual(summary, {"matched": 1, "outside": 1, "ambiguous": 1, "invalid_coordinates": 1})
+
     def test_api_original_fields_visible_under_dataset_discovery(self):
         observations = [{"value": None, "name": "first", "conditions": {"measure": "people"}},
                         {"value": 13, "name": "second", "conditions": {"measure": "people"}}]
