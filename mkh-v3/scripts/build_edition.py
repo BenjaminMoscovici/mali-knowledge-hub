@@ -233,6 +233,19 @@ class Package:
                                        for (row, col), f in sorted(formulas.items())), None)
                     if missing:
                         self.gaps.append(f"{name[:290]} has {missing} formula cells without a usable published cached value. No values were calculated.")
+        with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+            self.workbook_structure(label, archive)
+
+    def workbook_structure(self, label, archive):
+        from scripts.workbook_structure import HEADERS, inventory
+
+        rows, caches = inventory(archive, MAX_CELLS)
+        if rows:
+            self.store_table(label + " workbook and worksheet metadata", HEADERS, rows, None)
+            self.tables[-1]["verification"] = {
+                "method": "Workbook, styles and worksheet metadata matched to OOXML; cell contents stored separately",
+                "verified_rows": len(rows), "original_formula_caches": caches,
+            }
 
     def workbook_objects(self, label, archive):
         parts = [name for name in archive.namelist() if not name.endswith("/") and

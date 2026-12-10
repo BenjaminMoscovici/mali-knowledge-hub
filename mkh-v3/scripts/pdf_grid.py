@@ -31,7 +31,21 @@ def same_text(value, words):
     return Counter(compact(token) for token in value.split()) == Counter(compact(word) for word in words)
 
 
-def extract(raw, seconds=45, *, include_text=False, require_tables=True):
+def factual_cells(tables):
+    """Keep observations and short field labels under permission limited to factual data."""
+    for label, rows, unresolved in tables:
+        eligible = []
+        for locator, row in rows:
+            value = " ".join(row[-1].split())
+            if NUMERIC.fullmatch(value) or (len(value) <= 100 and len(value.split()) <= 12
+                                            and not re.search(r"[!?;]|\.\s+[A-ZÀ-Ü]", value)):
+                eligible.append((locator, row))
+        if sum(bool(NUMERIC.fullmatch(" ".join(row[-1].split())) and any(c.isdigit() for c in row[-1]))
+               for _, row in eligible) >= 4:
+            yield label, eligible, unresolved + len(rows) - len(eligible)
+
+
+def extract(raw, seconds=45, *, include_text=False, require_tables=True, exclude_pages=(), digital_grids_only=False):
     import fitz
     pages = reference_pages(raw)
     tables, gaps = [], []
@@ -50,13 +64,22 @@ def extract(raw, seconds=45, *, include_text=False, require_tables=True):
             signal.alarm(seconds)
             for page, (width, height, words) in zip(doc, pages, strict=True):
                 number = page.number + 1
+                if number in exclude_pages:
+                    continue
+                paths = None
+                if digital_grids_only:
+                    if page.get_image_info():
+                        continue
+                    paths = page.get_drawings()
+                    if not any(path["rect"].height > 6 for path in paths):
+                        continue
                 if not words:
                     gaps.append(f"PDF page {number} has no independently verifiable positioned text.")
                     continue
                 if abs(width - page.rect.width) > 2 or abs(height - page.rect.height) > 2:
                     gaps.append(f"PDF page {number} could not be aligned across PDF engines.")
                     continue
-                found = page.find_tables()
+                found = page.find_tables(paths=paths)
                 if expired:
                     raise TimeoutError
                 if found is None:

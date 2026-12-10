@@ -13,6 +13,25 @@ def tokens(text):
     return Counter(re.findall(r"[^\s]+", text))
 
 
+def glyphs(text):
+    return "".join(unicodedata.normalize("NFKC", text).replace("\u00ad", "").split())
+
+
+def pdf_text(raw, layout):
+    data = subprocess.run(["pdftotext", layout, "-enc", "UTF-8", "-", "-"], input=raw,
+                          capture_output=True, check=True, timeout=60).stdout.decode("utf-8").split("\f")
+    if data and not data[-1]:
+        data.pop()
+    return data
+
+
+def matches_ordered_glyphs(published, reference):
+    # Raw PDF order distinguishes missing/reordered contents from reader word boundaries.
+    # Preserve numeric token boundaries even when the visual text readers split words differently.
+    number = r"\d+(?:[.,]\d+)*"
+    return glyphs(published) == glyphs(reference) and re.findall(number, published) == re.findall(number, reference)
+
+
 def verify(raw, archive):
     import fitz
 
@@ -21,20 +40,25 @@ def verify(raw, archive):
     pages = defaultdict(list)
     for section in published:
         pages[section["page"]].append(section["text"])
-    reference = subprocess.run(["pdftotext", "-layout", "-enc", "UTF-8", "-", "-"],
-                               input=raw, capture_output=True, check=True, timeout=60).stdout.decode("utf-8").split("\f")
-    if reference and reference[-1] == "":
-        reference.pop()
+    reference = pdf_text(raw, "-layout")
     findings = defaultdict(list)
+    reconciled = []
+    raw_order = None
     with fitz.open(stream=raw, filetype="pdf") as original:
         total = len(original)
         if total != len(reference) or any(type(p) is not int or not 1 <= p <= total for p in pages):
             raise ValueError("Physical PDF page counts or indexed page keys disagree")
         for number, (page, baseline) in enumerate(zip(original, reference, strict=True), 1):
             text = "\n".join(pages[number])
-            if not tokens(text) == tokens(baseline):
-                findings["text disagreement"].append(number)
-            if page.get_image_info():
+            scanned = bool(page.get_image_info())
+            if tokens(text) != tokens(baseline):
+                if not scanned and raw_order is None:
+                    raw_order = pdf_text(raw, "-raw")
+                if not scanned and len(raw_order) == total and matches_ordered_glyphs(text, raw_order[number - 1]):
+                    reconciled.append(number)
+                else:
+                    findings["text disagreement"].append(number)
+            if scanned:
                 findings["raster or scanned content"].append(number)
             # Substantive graphics, vertical grid lines and non-flat shapes need separate verification.
             if any(path["rect"].height > 2.6 or
@@ -46,7 +70,7 @@ def verify(raw, archive):
                 findings["annotations"].append(number)
         attachments = original.embfile_count()
     return {"physical_pages": total, "indexed_pages": sum(bool(t) for t in pages.values()),
-            "embedded_files": attachments, "page_findings": dict(findings)}
+            "embedded_files": attachments, "page_findings": dict(findings), "ordered_glyph_reconciliations": reconciled}
 
 
 def certify(source, findings, reviewed_layout):
@@ -62,8 +86,9 @@ def certify(source, findings, reviewed_layout):
             or reviewed_layout != "Each original page reviewed for material tables and graphics"):
         raise ValueError("A document cannot be certified while content or review remains unresolved")
     verified = {
-        "method": "Per-page word reconciliation against Poppler, PDF object inventory and visual layout review",
+        "method": "Per-page words and ordered glyphs reconciled against Poppler, with PDF object inventory and visual layout review",
         "physical_pages": findings["physical_pages"], "indexed_pages": findings["indexed_pages"],
+        "ordered_glyph_reconciliations": findings.get("ordered_glyph_reconciliations", []),
     }
     result = {**source, "edition_snapshot": {**edition, "gaps": [], "document_verification": verified}}
     result["release"] = packaged_release(result)

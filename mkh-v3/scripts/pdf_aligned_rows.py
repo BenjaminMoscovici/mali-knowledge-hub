@@ -9,7 +9,7 @@ from scripts.pdf_grid import reference_pages, same_text
 NUMBER = re.compile(r"[−+-]?(?:\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d+)(?:[.,]\d+)?\s*%?\Z")
 
 
-def page_rows(page):
+def page_rows(page, *, identifiers=False):
     words = sorted(page.get_text("words"), key=lambda word: (word[1], word[0]))
     lines = []
     for word in words:
@@ -36,7 +36,9 @@ def page_rows(page):
             if NUMBER.fullmatch(value):
                 x.append(right)
         # Repeated measurement columns, with a text label in column one.
-        if len(row) >= 3 and len(x) >= 2 and not NUMBER.fullmatch(values[0]) and any(c.isalpha() for c in values[0]):
+        labelled = not NUMBER.fullmatch(values[0]) and any(c.isalpha() for c in values[0])
+        key_value = identifiers and len(row) == 2 and bool(re.fullmatch(r"\d{5,18}", values[-1]))
+        if labelled and ((len(row) >= 3 and len(x) >= 2) or key_value):
             yield line[0][1], x, row
 
 

@@ -68,7 +68,7 @@ class EditionCoverage(unittest.TestCase):
             k = Knowledge(path, releases=[manifest])
             coverage = k.inspect(source["id"])["coverage"]
             self.assertEqual(coverage["status"], "partial")
-            data, formulas = coverage["tables"]
+            data, formulas, metadata = coverage["tables"]
             self.assertEqual(data["verification"]["occupied_cells"], 7)
             self.assertEqual(data["verification"]["missing_or_error_cache_cells"], 1)
             rows = k.query_component(source["id"], data["name"],
@@ -77,6 +77,7 @@ class EditionCoverage(unittest.TestCase):
             self.assertEqual(rows, [{"id":"1048576", "code":None, "reported_value":None, "uncalculated":None, "field_26":"Source note"},
                                     {"id":"2", "code":"001", "reported_value":3, "uncalculated":None, "field_26":None}])
             self.assertEqual(formulas["row_count"], 2)
+            self.assertEqual(metadata["verification"]["original_formula_caches"], {"present": 1, "missing": 1, "error": 0})
 
     @unittest.skipUnless(importlib.util.find_spec("fitz") and shutil.which("pdftotext"), "offline PDF tools required")
     def test_pdf_reconciled_records_respect_data_only_rights_and_line_wrap(self):
@@ -139,6 +140,7 @@ class EditionCoverage(unittest.TestCase):
         detail.append(["Code", "Count", "Count"])
         detail.append(["001", 3, 4])
         detail.append([None, 5, 6])
+        detail.auto_filter.ref = "A1:C3"
         wide = workbook.create_sheet("Wide")
         wide.append([f"Field {n}" for n in range(1, 41)])
         wide.append(list(range(1, 41)))
@@ -153,8 +155,8 @@ class EditionCoverage(unittest.TestCase):
             ledger = Evidence(knowledge, False)
             coverage = knowledge.inspect(source["id"])["coverage"]
             self.assertEqual(coverage["status"], "complete")
-            self.assertEqual(coverage["rows"], 4)
-            self.assertEqual(coverage["table_count"], 3)
+            self.assertEqual(sum(table["row_count"] for table in coverage["tables"][:3]), 4)
+            self.assertEqual(coverage["table_count"], 4)
             table = coverage["tables"][1]
             result = knowledge.query_component(source["id"], table["name"],
                 f'SELECT id, code, count_3 FROM "{table["name"]}" ORDER BY id', ledger)
@@ -167,6 +169,10 @@ class EditionCoverage(unittest.TestCase):
             last_field = knowledge.query_component(source["id"], wide_name,
                                                     f'SELECT field_40 FROM "{wide_name}"', ledger)
             self.assertEqual(last_field["data"]["rows"], [{"field_40": 40}])
+            metadata = coverage["tables"][3]
+            filtered = knowledge.query_component(source["id"], metadata["name"],
+                f'SELECT attributes_json FROM "{metadata["name"]}" WHERE qualified_tag LIKE "%}}autoFilter"', ledger)
+            self.assertEqual([json.loads(row["attributes_json"]) for row in filtered["data"]["rows"]], [{"ref": "A1:C3"}])
             self.assertEqual((path / "originals" / source["upstream_checksum"]).read_bytes(), raw)
             with self.assertRaisesRegex(ValueError, "terms receipt"):
                 build_edition(source, "matrix.xlsx", raw, {**receipt, "scope":"selected_excerpt"}, terms, path)

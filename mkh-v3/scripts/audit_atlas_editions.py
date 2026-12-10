@@ -56,8 +56,9 @@ def compare_delimited(path, table, uri):
 def compare_workbook(path, bundle, snapshots):
     from openpyxl import load_workbook
     from openpyxl.utils.cell import coordinate_from_string, column_index_from_string
-    from scripts.build_edition import safe_cell
+    from scripts.build_edition import MAX_CELLS, safe_cell
     from scripts.workbook_cells import populated_rows
+    from scripts.workbook_structure import inventory
     audited = []
     with path.open("rb") as file, closing(load_workbook(file, read_only=True, data_only=False, keep_links=False)) as workbook:
         tab = {table["title"]: table for table in bundle["tables"]}
@@ -101,6 +102,7 @@ def compare_workbook(path, bundle, snapshots):
                 audited.append(sheet.title)
             elif attachments.get(label) != "empty_sheet" and attachments.get(sheet.title) != "original_only":
                 raise ValueError(f"No disposition for worksheet {sheet.title}")
+    metadata_rows = 0
     with ZipFile(path) as archive:
         object_tables = [table for table in bundle["tables"] if "original_xml_part" in table["columns"]]
         for table in object_tables:
@@ -109,7 +111,19 @@ def compare_workbook(path, bundle, snapshots):
                 parts = db.execute(f'SELECT original_xml_part, count(*) FROM "{table["name"]}" GROUP BY 1').fetchall()
                 if any(sum(1 for _ in ET.fromstring(archive.read(part)).iter()) != count for part, count in parts):
                     raise ValueError("Workbook object node totals disagree with original XML")
-    return f"Workbook reconciled: {len(audited)} sheets checked against original row and column coordinates and populated values; {len(object_tables)} object inventories checked."
+        for table in (part for part in bundle["tables"] if "workbook_part" in part["columns"]):
+            expected, caches = inventory(archive, MAX_CELLS)
+            _, uri = snapshots[table["name"]]
+            fields = ",".join(table["headers"])
+            with closing(sqlite3.connect(uri, uri=True)) as db:
+                records = {row[0]: list(row[1:]) for row in db.execute(f'SELECT id,{fields} FROM "{table["name"]}"')}
+            if records != {key: [safe_cell(value) for value in values] for key, values in expected}:
+                raise ValueError("Published workbook and worksheet metadata differs from original XML")
+            if table["verification"]["original_formula_caches"] != caches:
+                raise ValueError("Published formula cache counts disagree with original XML")
+            metadata_rows += len(records)
+    return (f"Workbook reconciled: {len(audited)} sheets checked against original row and column coordinates and populated values; "
+            f"{len(object_tables)} object inventories and {metadata_rows:,} workbook or worksheet metadata nodes checked.")
 
 
 def compare_json(path, bundle, snapshots):
@@ -228,10 +242,10 @@ def disposition(source, audit, recovery, pdf, extraction, review):
     evidence = []
     registered = source.get("upstream_checksum")
     scope = bundle.get("rights", {}).get("scope")
-    if audit["status"] == "complete" and recovery.get("status") == "exact":
+    if audit["status"] == "complete" and recovery.get("status") == "exact" and not audit.get("verification_failed"):
         return {"outcome": "complete", "blocker_category": None, "details": []}
     if recovery.get("status") != "exact":
-        cause = "Original changed" if recovery.get("status") == "changed" else "Original unavailable"
+        cause = "Checksum mismatch" if recovery.get("status") == "changed" else "Original unavailable"
         evidence.append(f"Registered SHA-256: {registered}.")
         for attempt in recovery.get("attempts", []):
             if attempt.get("sha256"):
@@ -239,14 +253,33 @@ def disposition(source, audit, recovery, pdf, extraction, review):
             else:
                 evidence.append(f"Retrieval attempt: {attempt.get('error') or 'HTTP ' + str(attempt.get('http'))}.")
         return {"outcome": "blocked", "blocker_category": cause, "details": evidence}
+    if extraction.get("cells"):
+        evidence.append(f"{extraction['cells']:,} additional verified PDF table cells are available as structured records.")
+    evidence.extend(extraction.get("ruled", {}).get("attempt_gaps", []))
+    optical = extraction.get("optical", {})
+    if optical.get("scanned_pages"):
+        evidence.append(f"Scanned layout review found {optical['scanned_pages']} candidate image-bearing pages, checked "
+                        f"{optical['optical_pages_checked']} with cropped OCR, and held {optical.get('unresolved_rows', 0)} "
+                        f"candidate rows. {optical.get('without_usable_positioned_text', 0)} pages lacked comparable "
+                        f"positioned text, {optical.get('candidate_pages_not_ocr_checked', 0)} candidate pages remained outside "
+                        f"the OCR budget, and {optical.get('ocr_errors', 0)} groups could not be read by OCR.")
+    if extraction.get("reason"):
+        evidence.append(f"Component recovery held: {extraction['reason']}.")
     if scope != "whole_work":
         cause = "Data-only reuse" if scope == "data_only" else "Whole-work reuse unverified"
-        evidence.append(review or f"Recorded reuse scope: {source.get('license') or 'no whole-work grant on record'}.")
+        evidence.insert(0, review or f"Recorded reuse scope: {source.get('license') or 'no whole-work grant on record'}.")
         if extraction.get("outcome") == "no_corroborated_groups":
             evidence.append("The bounded unruled-table pass found no additional groups corroborated by both PDF readers.")
         return {"outcome": "blocked", "blocker_category": cause, "details": evidence}
     for kind, pages in pdf.get("page_findings", {}).items():
         evidence.append(f"{kind.capitalize()} on {len(pages)} original PDF pages ({ranges(pages)}).")
+    if audit.get("verification_failed"):
+        evidence.append(audit["next_needed"])
+    for table in bundle.get("tables", []):
+        if caches := table.get("verification", {}).get("original_formula_caches"):
+            evidence.append(f"The original workbook has {caches['missing']:,} formulas without a cached value and "
+                            f"{caches['error']:,} with an error cache. The edition preserves the formulas and the "
+                            f"{caches['present']:,} usable publisher caches.")
     if pdf.get("embedded_files"):
         evidence.append(f"{pdf['embedded_files']} embedded PDF files require separate verification.")
     if pdf.get("error"):
@@ -279,7 +312,7 @@ def run(manifests, canon, cache, screening, audit_date, output, recovery=None, p
         except (OSError, ValueError, KeyError, csv.Error, subprocess.SubprocessError) as error:
             result[key] = {"release": source["release"], "status": manifest_coverage(source)["status"],
                            "original_check": "Independent verification needs review.", "checks": [],
-                           "next_needed": str(error)[:240]}
+                           "next_needed": str(error)[:240], "verification_failed": True}
             issues.append(key)
         if key in recovered:
             result[key].update(disposition(source, result[key], recovered[key], pdfs.get(key, {}),
