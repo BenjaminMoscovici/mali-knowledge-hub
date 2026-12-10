@@ -25,6 +25,7 @@ SOURCE_ID = re.compile(r"[a-z][a-z0-9-]{0,89}\Z")
 EVIDENCE_REF = re.compile(r"\[\[(E-[a-f0-9]{16})\]\]")
 SOURCE_TYPES = {"document", "dataset", "reference", "live", "metadata"}
 SQL_TYPES = {"TEXT", "INTEGER", "REAL"}
+PAGE_TABLE_FIELDS = {"pdf_page", "table_locator", "table_row", "table_column", "printed_value"}
 SQL_FUNCTIONS = {
     "abs", "avg", "coalesce", "count", "date", "floor", "ifnull", "length", "like",
     "lower", "ltrim", "max", "min", "nullif", "replace", "round", "rtrim",
@@ -406,8 +407,10 @@ class Knowledge:
         if source.get("edition_snapshot", {}).get("tables"):
             operations.append("query_component")
         if source.get("passages"):
-            operations.extend(["search_documents", "list_sections", "read_passage"]
-                              + (["read_page"] if any(p.get("page") for p in source["passages"]) else []))
+            operations.extend(["search_documents", "list_sections", "read_passage"])
+        if (any(p.get("page") for p in source.get("passages", [])) or any(
+                PAGE_TABLE_FIELDS <= part["columns"].keys() for part in source.get("edition_snapshot", {}).get("tables", []))):
+            operations.append("read_page")
         if "records" in source or "table_snapshot" in source:
             operations.append("query_data")
         if source.get("search_fields"):
@@ -479,6 +482,40 @@ class Knowledge:
             raise KnowledgeError("Choose a published passage locator and a valid character offset.")
         text = passage["text"][offset:offset + 3000]
         return self.passage({"source": source, "payload": (passage, offset, text)}, ledger)
+
+    def page_tables(self, source_id, page, ledger):
+        """Keep table-cell values together with the headings and totals on the same PDF page."""
+        source = self.source(source_id)
+        results = []
+        for name, (spec, uri) in self.edition_tables.get(source_id, {}).items():
+            if not PAGE_TABLE_FIELDS <= spec["columns"].keys():
+                continue
+            with closing(sqlite3.connect(uri, uri=True)) as db:
+                cells = db.execute(f'SELECT table_locator,table_row,table_column,printed_value FROM "{name}" '
+                                   'WHERE pdf_page = ? ORDER BY table_locator,table_row,table_column LIMIT 2001',
+                                   (page,)).fetchall()
+            if len(cells) > 2000:
+                continue
+            tables = defaultdict(dict)
+            for locator, row, column, value in cells:
+                record = tables[locator].setdefault(row, {"printed_row": row})
+                record[f"Column {column}"] = value
+            for locator, rows in list(tables.items())[:3 - len(results)]:
+                indexes = list(rows)
+                selected = list(dict.fromkeys([*indexes[:3], *indexes[-4:]]))
+                output = [rows[row] for row in selected]
+                while output and len(json_text(output)) > 4500:
+                    output.pop(len(output) // 2)
+                if not output:
+                    continue
+                results.append(ledger.add(source, "table_extract", locator, {
+                    "rows": output, "page": page, "edition_table": name, "row_count": len(rows),
+                    "truncated": len(output) < len(rows),
+                    "selection": "First and last published rows in printed column order. Query the edition component for other rows.",
+                }, url=f"{source['url'].split('#')[0]}#page={page}"))
+            if len(results) >= 3:
+                break
+        return results
 
     def search_records(self, query, source_id, ledger, affinities=None):
         if source_id:

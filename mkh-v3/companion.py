@@ -55,7 +55,7 @@ Use present_points for verified published reference positions
 when markers suffice. If only some requested places have verified matches, plot those, name the unresolved
 places and state the point semantics. Do not equate settlement or administrative points with boundaries.
 
-Use list_sections for an outline when needed. Use read_page to read evidence from a known physical page in one operation. Use calculate_results for arithmetic across verified aggregates, checking the units and native grain first. For a request for all relevant requirements, provisions, findings or constraints, first break the
+Use list_sections for an outline when needed. Use read_page to open the published text and table headings, rows and totals from a known physical page in one operation. When a table search matches only labels, open the physical page or query its other cells before judging whether values are available. Use calculate_results for arithmetic across verified aggregates, checking the units and native grain first. For a request for all relevant requirements, provisions, findings or constraints, first break the
 request and the facts that trigger different requirements into distinct issues. Use search_issues
 to run separate queries for those issues, and verify promising leads in their source. Look for
 qualifiers, exceptions, implementation or enforcement when they affect the requested conclusion.
@@ -253,8 +253,8 @@ TOOL_SPECS = {
         {"evidence_id": TEXT},
     ),
     "read_page": (
-        "Read issued evidence from a known physical PDF page in one lookup. Offset is the section index within that page; "
-        "use next_offset to continue. Only published text is returned. A source containing selected extracts may cover part of a page.",
+        "Read published sections and table previews from a known physical PDF page. The preview keeps table headings and "
+        "total rows with their values. Offset is the text section index; use next_offset for further sections and query_component for other table rows.",
         {"source_id": TEXT, "page": INTEGER, "offset": INTEGER},
     ),
     "list_sections": (
@@ -854,13 +854,19 @@ class Companion:
             ledger.recalled_web |= item["origin"] == "public_web"
             return item
         if name == "read_page":
-            page = k.list_sections(**arguments)
-            key = page["source_id"]
+            key, number, offset = (arguments[field] for field in ("source_id", "page", "offset"))
+            source = k.source(key)
+            if type(number) is not int or number < 1 or type(offset) is not int or offset < 0:
+                raise KnowledgeError("Use a positive physical page number and a nonnegative offset.")
+            page = k.list_sections(**arguments) if source.get("passages") else {
+                "source_id": key, "matching_sections": 0, "sections": [], "next_offset": None}
             ledger.consulted[key] = k.stamps[key]
             sections = page.pop("sections")
             page["evidence"] = [k.read_passage(key, section["locator"], 0, ledger) for section in sections[:5]]
-            end = arguments["offset"] + len(page["evidence"])
+            end = offset + len(page["evidence"])
             page["next_offset"] = end if end < page["matching_sections"] else None
+            if offset == 0:
+                page["evidence"].extend(await asyncio.to_thread(k.page_tables, key, number, ledger))
             return page
         if name == "list_sections":
             result = k.list_sections(**arguments)

@@ -91,6 +91,22 @@ class EditionCoverage(unittest.TestCase):
                 {"prefix": "SITE", "rows": 2, "example": "SITE Canal"},
                 {"prefix": "ZONE", "rows": 2, "example": "ZONE East"}])
 
+    def test_published_page_table_retains_heading_and_total_as_citable_evidence(self):
+        raw = b"pdf_page,table_locator,table_row,table_column,printed_value\n12,Table A,1,1,Units\n12,Table A,2,1,500\n"
+        terms = b"fixture licence"
+        source, receipt = make_source(raw, terms)
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp)
+            manifest = build_edition(source, "published-cells.csv", raw, receipt, terms, path)
+            k = Knowledge(path, releases=[manifest])
+            self.assertIn("read_page", k.operations(manifest))
+            ledger = Evidence(k, False)
+            first, = k.page_tables(source["id"], 12, ledger)
+            self.assertTrue(ledger.allowed(first))
+            self.assertEqual(first["locator"], "Table A")
+            self.assertEqual([row["Column 1"] for row in first["data"]["rows"]], ["Units", "500"])
+            self.assertFalse(first["data"]["truncated"])
+
     def test_sparse_workbook_preserves_published_formula_cache_and_missing_values(self):
         stored = io.BytesIO()
         workbook = openpyxl.Workbook()
