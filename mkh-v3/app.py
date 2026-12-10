@@ -127,6 +127,7 @@ async def health(request):
         "status": "ok", "environment": "v3.1-preview", "commit": os.getenv("RENDER_GIT_COMMIT", "local"),
         "chat_configured": bool(state.companion), "public_web_research": state.web_enabled,
         "sources": len(state.knowledge.sources), "managed_sources": state.registry is not None,
+        "catalogue_loaded": state.registry is None or state.registry.signature is not None,
     })
 
 
@@ -265,7 +266,8 @@ class CatalogueBoundary:
         self.app = app
 
     async def __call__(self, scope, receive, send):
-        catalogue_paths = ("/api/sources", "/api/conversations", "/api/chat", "/api/admin", "/api/health", "/api/atlas")
+        # Render must be able to probe the process while a catalogue refresh holds the registry lock.
+        catalogue_paths = ("/api/sources", "/api/conversations", "/api/chat", "/api/admin", "/api/atlas")
         if scope["type"] == "http" and scope["path"].startswith(catalogue_paths):
             try:
                 await sync_catalogue(scope["app"].state)
