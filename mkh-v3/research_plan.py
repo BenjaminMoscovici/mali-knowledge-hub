@@ -122,7 +122,11 @@ def prepare_issues(knowledge, issues, ledger):
                 summary = manifest_coverage(source)
                 metadata["coverage"] = summary
                 if key_tables := source.get("edition_snapshot", {}).get("tables"):
-                    metadata["edition_tables"] = [t["name"] for t in key_tables[:6]]
+                    metadata["edition_tables"] = [
+                        {"name": t["name"], "title": t["title"], "rows": t["row_count"],
+                         "columns": dict(list(t["columns"].items())[:12])}
+                        for t in key_tables[:4]
+                    ]
             leads.append(metadata)
             if kind == "dataset" or not source.get("passages"):
                 continue

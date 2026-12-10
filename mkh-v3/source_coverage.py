@@ -29,6 +29,8 @@ def manifest_coverage(source, detail=False, offset=None):
             selected = tables if offset is None else tables[offset:offset + 8]
             out.update(original=bundle["original"], tables=selected, table_count=len(tables), gaps=bundle["gaps"],
                        rights=bundle["rights"], attachments=bundle.get("attachments", []))
+            if bundle.get("document_verification"):
+                out["document_verification"] = bundle["document_verification"]
             if offset is not None:
                 out["next_offset"] = offset + len(selected) if offset + len(selected) < len(tables) else None
         elif bundle["gaps"]:

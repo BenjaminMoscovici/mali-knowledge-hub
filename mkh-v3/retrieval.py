@@ -47,6 +47,13 @@ def matching_excerpt(text, query, size=800):
     return max(windows, key=lambda span: len(terms.intersection(tokens(span[1]))), default=(0, ""))
 
 
+def has_source_kind(source, kind):
+    """Match the requested representation even when the registry has one primary type."""
+    return (not kind or source["type"] == kind
+            or (kind == "document" and bool(source.get("document_snapshot")))
+            or (kind == "dataset" and bool(source.get("edition_snapshot", {}).get("tables"))))
+
+
 class SearchIndex:
     def __init__(self, sources, profiles=None):
         self.entries = []
@@ -116,7 +123,7 @@ class SearchIndex:
         terms = set(tokens(query))
         candidates = [i for i, e in enumerate(self.entries) if (kind is None or e["kind"] == kind)
                       and (not source_id or e["source"]["id"] == source_id)
-                      and (not source_type or e["source"]["type"] == source_type)]
+                      and has_source_kind(e["source"], source_type)]
         if not terms:
             return [self.entries[i] for i in candidates[:limit]]
         terms = terms - SEARCH_STOP or terms
@@ -177,7 +184,7 @@ class SearchIndex:
         if not exact:
             return ranked
         direct = {key: entry for key, entry in self.catalogue.items()
-                  if (not source_type or entry["source"]["type"] == source_type)
+                  if has_source_kind(entry["source"], source_type)
                   and exact in (normalize(key), normalize(entry["source"]["title"]))}
         return [*direct.values(), *(entry for entry in ranked if entry["source"]["id"] not in direct)][:limit]
 
@@ -230,7 +237,7 @@ class SemanticSearch:
         candidates = [i for i, entry in enumerate(self.index.entries)
                       if i not in self.index.precomputed and (not kind or entry["kind"] == kind)
                       and (not source_id or entry["source"]["id"] == source_id)
-                      and (not source_type or entry["source"]["type"] == source_type)]
+                      and has_source_kind(entry["source"], source_type)]
         if not candidates:
             return None
         if time.monotonic() < self.retry_after:
@@ -273,7 +280,7 @@ class LocalSemanticSearch:
         candidates = [i for i, entry in enumerate(self.index.entries)
                       if i not in self.index.precomputed and (not kind or entry["kind"] == kind)
                       and (not source_id or entry["source"]["id"] == source_id)
-                      and (not source_type or entry["source"]["type"] == source_type)]
+                      and has_source_kind(entry["source"], source_type)]
         if not candidates:
             return None
         async with self.lock:

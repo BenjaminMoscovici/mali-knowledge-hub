@@ -55,13 +55,17 @@ def compare_delimited(path, table, uri):
 
 def compare_workbook(path, bundle, snapshots):
     from openpyxl import load_workbook
+    from openpyxl.utils.cell import coordinate_from_string, column_index_from_string
+    from scripts.build_edition import safe_cell
+    from scripts.workbook_cells import populated_rows
     audited = []
-    with closing(load_workbook(path.open("rb"), read_only=True, data_only=False, keep_links=False)) as workbook:
+    with path.open("rb") as file, closing(load_workbook(file, read_only=True, data_only=False, keep_links=False)) as workbook:
         tab = {table["title"]: table for table in bundle["tables"]}
         attachments = {a["name"]: a["status"] for a in bundle.get("attachments", [])}
         for sheet in workbook:
             label = bundle["original"]["filename"] + " / " + sheet.title
             original_rows = set()
+            widest = 0
             if label in tab:
                 with sheet._get_source() as src:
                     for _, cell in ET.iterparse(src, events=["end"]):
@@ -70,18 +74,67 @@ def compare_workbook(path, bundle, snapshots):
                         inline = cell.find(XML_NS + "is")
                         if (cell.find(XML_NS + "f") is not None or cell.findtext(XML_NS + "v")
                                 or (inline is not None and "".join(inline.itertext()))):
-                            original_rows.add(int(cell.attrib["r"].lstrip("ABCDEFGHIJKLMNOPQRSTUVWXYZ")))
+                            column, row = coordinate_from_string(cell.attrib["r"])
+                            original_rows.add(row)
+                            widest = max(widest, column_index_from_string(column))
                         cell.clear()
                 table = tab[label]
                 _, uri = snapshots[table["name"]]
                 with closing(sqlite3.connect(uri, uri=True)) as db:
-                    ids = {int(row[0]) for row in db.execute(f'SELECT id FROM "{table["name"]}"')}
-                if original_rows - ids - {table["header_row"]}:
-                    raise ValueError(f"Published worksheet omits original row locators on {sheet.title}")
+                    ordered = [col[1] for col in db.execute(f'PRAGMA table_info("{table["name"]}")') if col[1] in table["headers"]]
+                    select = ",".join(f'"{col}"' for col in ordered)
+                    records = {int(row[0]): row[1:] for row in db.execute(f'SELECT id,{select} FROM "{table["name"]}"')}
+                if original_rows - records.keys() - {table["header_row"]} or len(ordered) < widest:
+                    raise ValueError(f"Published worksheet omits original row or column locators on {sheet.title}")
+                for row, cells in populated_rows(sheet, cached=True):
+                    if row == table["header_row"]:
+                        if any(table["headers"][ordered[cell["column"] - 1]] != str(safe_cell(cell["value"])) for cell in cells):
+                            raise ValueError(f"Published headers differ from {sheet.title}, row {row}")
+                        continue
+                    for cell in cells:
+                        index = cell["column"] - 1
+                        value = safe_cell(cell["value"])
+                        if table["columns"][ordered[index]] == "TEXT" and value is not None:
+                            value = str(value)
+                        if records[row][index] != value:
+                            raise ValueError(f"Published cell differs from {sheet.title}, row {row}, column {index + 1}")
                 audited.append(sheet.title)
             elif attachments.get(label) != "empty_sheet" and attachments.get(sheet.title) != "original_only":
                 raise ValueError(f"No disposition for worksheet {sheet.title}")
-    return f"Workbook inventory reconciled: {len(audited)} data sheets checked against original worksheet XML."
+    with ZipFile(path) as archive:
+        object_tables = [table for table in bundle["tables"] if "original_xml_part" in table["columns"]]
+        for table in object_tables:
+            _, uri = snapshots[table["name"]]
+            with closing(sqlite3.connect(uri, uri=True)) as db:
+                parts = db.execute(f'SELECT original_xml_part, count(*) FROM "{table["name"]}" GROUP BY 1').fetchall()
+                if any(sum(1 for _ in ET.fromstring(archive.read(part)).iter()) != count for part, count in parts):
+                    raise ValueError("Workbook object node totals disagree with original XML")
+    return f"Workbook reconciled: {len(audited)} sheets checked against original row and column coordinates and populated values; {len(object_tables)} object inventories checked."
+
+
+def compare_json(path, bundle, snapshots):
+    original = json.loads(path.read_bytes())
+    metadata, records = original if len(original) == 2 and isinstance(original[1], list) else ({}, original)
+    by_name = {table["title"]: table for table in bundle["tables"]}
+    rows = by_name["API response records"]
+    _, uri = snapshots[rows["name"]]
+    column = next(k for k, label in rows["headers"].items() if label == "Original JSON record")
+    with closing(sqlite3.connect(uri, uri=True)) as db:
+        exposed = [json.loads(row[0]) for row in db.execute(f'SELECT "{column}" FROM "{rows["name"]}" ORDER BY CAST(id AS INT)')]
+    if exposed != records:
+        raise ValueError("Native API records differ from the original response")
+    if metadata:
+        from scripts.build_edition import safe_cell
+        table = by_name["API response metadata"]
+        _, uri = snapshots[table["name"]]
+        with closing(sqlite3.connect(uri, uri=True)) as db:
+            exposed = dict(db.execute(f'SELECT field, value FROM "{table["name"]}"'))
+        expected = {field: safe_cell(value) for field, value in metadata.items()}
+        if table["columns"]["value"] == "TEXT":
+            expected = {field: str(value) if value is not None else None for field, value in expected.items()}
+        if exposed != expected:
+            raise ValueError("Native API response metadata differs from the original")
+    return f"All {len(records):,} API objects and {len(metadata)} response metadata fields checked against the original."
 
 
 def audit_edition(knowledge, source, original, screen):
@@ -114,6 +167,10 @@ def audit_edition(knowledge, source, original, screen):
                 if len(searchable) + document.get("blank_pages", 0) != pages:
                     checks.append(f"{pages - len(searchable)} physical PDF pages have no searchable section. Review the original.")
                 checks.append(f"Independent PDF page count: {pages}. Indexed text appears on {len(searchable)} physical pages.")
+                if verification := bundle.get("document_verification"):
+                    if verification["physical_pages"] != pages:
+                        raise ValueError("PDF verification receipt differs from the original page count")
+                    checks.append(verification["method"] + f" across {pages} original pages.")
             for table in bundle.get("tables", []):
                 verification = table.get("verification", {})
                 if "physical_pages_checked" in verification:
@@ -131,6 +188,12 @@ def audit_edition(knowledge, source, original, screen):
                 checks.append(compare_delimited(original, table, uri))
             elif suffix == ".xlsx":
                 checks.append(compare_workbook(original, bundle, knowledge.edition_tables[key]))
+            elif suffix == ".json":
+                checks.append(compare_json(original, bundle, knowledge.edition_tables[key]))
+            elif suffix in {".tif", ".tiff"}:
+                from scripts.raster_cells import compare
+                metadata, _ = compare(original.read_bytes(), knowledge.directory, source, bundle["rights"]["raster_fields"])
+                checks.append(f"Checked every raster position: {metadata['valid_cells']:,} valid cells and {metadata['nodata_cells']:,} NoData positions.")
             elif suffix == ".zip":
                 with ZipFile(original) as zipfile:
                     members = {f.filename for f in zipfile.infolist() if not f.is_dir()}
@@ -150,22 +213,81 @@ def audit_edition(knowledge, source, original, screen):
             "checks": checks, "next_needed": next_needed}
 
 
-def run(manifests, canon, cache, screening, audit_date, output):
+def ranges(pages):
+    spans = []
+    for page in sorted(set(pages)):
+        if spans and page == spans[-1][-1] + 1:
+            spans[-1][-1] = page
+        else:
+            spans.append([page, page])
+    return ", ".join(str(a) if a == b else f"{a}–{b}" for a, b in spans)
+
+
+def disposition(source, audit, recovery, pdf, extraction, review):
+    bundle = source.get("edition_snapshot", {})
+    evidence = []
+    registered = source.get("upstream_checksum")
+    scope = bundle.get("rights", {}).get("scope")
+    if audit["status"] == "complete" and recovery.get("status") == "exact":
+        return {"outcome": "complete", "blocker_category": None, "details": []}
+    if recovery.get("status") != "exact":
+        cause = "Original changed" if recovery.get("status") == "changed" else "Original unavailable"
+        evidence.append(f"Registered SHA-256: {registered}.")
+        for attempt in recovery.get("attempts", []):
+            if attempt.get("sha256"):
+                evidence.append(f"HTTP {attempt['http']} returned {attempt['bytes']:,} bytes with SHA-256 {attempt['sha256']}.")
+            else:
+                evidence.append(f"Retrieval attempt: {attempt.get('error') or 'HTTP ' + str(attempt.get('http'))}.")
+        return {"outcome": "blocked", "blocker_category": cause, "details": evidence}
+    if scope != "whole_work":
+        cause = "Data-only reuse" if scope == "data_only" else "Whole-work reuse unverified"
+        evidence.append(review or f"Recorded reuse scope: {source.get('license') or 'no whole-work grant on record'}.")
+        if extraction.get("outcome") == "no_corroborated_groups":
+            evidence.append("The bounded unruled-table pass found no additional groups corroborated by both PDF readers.")
+        return {"outcome": "blocked", "blocker_category": cause, "details": evidence}
+    for kind, pages in pdf.get("page_findings", {}).items():
+        evidence.append(f"{kind.capitalize()} on {len(pages)} original PDF pages ({ranges(pages)}).")
+    if pdf.get("embedded_files"):
+        evidence.append(f"{pdf['embedded_files']} embedded PDF files require separate verification.")
+    if pdf.get("error"):
+        evidence.append(pdf["error"])
+    if extraction.get("candidate_disagreements"):
+        evidence.append(f"{extraction['candidate_disagreements']} unruled groups were held after cell comparison.")
+    if review:
+        evidence.append(review)
+    return {"outcome": "partial", "blocker_category": "Extraction or verification", "details": evidence}
+
+
+def run(manifests, canon, cache, screening, audit_date, output, recovery=None, pdf_audit=None,
+        extraction_audit=None, reuse_review=None):
     knowledge = Knowledge(canon, releases=json.loads(manifests.read_text()))
     originals = original_paths([canon / "originals", *cache])
     screen = {r["source_id"]: r["outcome"] for r in json.loads(screening.read_text())}
+    recovered = {r["id"]: r for r in json.loads(recovery.read_text())} if recovery else {}
+    pdfs = json.loads(pdf_audit.read_text()) if pdf_audit else {}
+    extraction = json.loads(extraction_audit.read_text()) if extraction_audit else {}
+    notes = json.loads(reuse_review.read_text()) if reuse_review else {}
     result = {}
     issues = []
     for key, source in sorted(knowledge.sources.items()):
+        original = originals.get(source.get("upstream_checksum"))
+        check = screen.get(key)
+        if key in recovered:
+            check = {"changed": "checksum_differs", "unavailable": "origin_unavailable"}.get(recovered[key]["status"], check)
         try:
-            result[key] = audit_edition(knowledge, source, originals.get(source.get("upstream_checksum")), screen.get(key))
+            result[key] = audit_edition(knowledge, source, original, check)
         except (OSError, ValueError, KeyError, csv.Error, subprocess.SubprocessError) as error:
             result[key] = {"release": source["release"], "status": manifest_coverage(source)["status"],
                            "original_check": "Independent verification needs review.", "checks": [],
                            "next_needed": str(error)[:240]}
             issues.append(key)
+        if key in recovered:
+            result[key].update(disposition(source, result[key], recovered[key], pdfs.get(key, {}),
+                                           extraction.get(key, {}), notes.get(key)))
     output.write_text(json.dumps({"date": audit_date, "sources": result}, ensure_ascii=False, indent=2) + "\n")
     print(json.dumps({"sources": len(result), "coverage": Counter(r["status"] for r in result.values()),
+                      "outcomes": Counter(r.get("outcome", r["status"]) for r in result.values()),
+                      "blockers": Counter(r.get("blocker_category") for r in result.values()),
                       "original_checks": Counter(r["original_check"] for r in result.values()),
                       "issues": issues}, ensure_ascii=False))
 
@@ -176,4 +298,6 @@ if __name__ == "__main__":
         parser.add_argument(field, type=Path)
     parser.add_argument("--cache", type=Path, action="append", default=[])
     parser.add_argument("--audit-date", required=True)
+    for optional in ("recovery", "pdf-audit", "extraction-audit", "reuse-review"):
+        parser.add_argument("--" + optional, type=Path)
     run(**vars(parser.parse_args()))

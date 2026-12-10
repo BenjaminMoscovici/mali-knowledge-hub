@@ -1,6 +1,6 @@
 const $ = (id) => document.getElementById(id);
 const count = new Intl.NumberFormat("en");
-const labels = {complete: "Complete", partial: "Partial", metadata_only: "Metadata only"};
+const labels = {complete: "Complete", partial: "Partial", blocked: "Blocked", metadata_only: "Metadata only"};
 const pageSize = 12;
 const filters = {pillar: "", category: "", query: "", institution: "", status: "", sort: "title", page: 0};
 let data;
@@ -38,6 +38,10 @@ function rowYear(s) {
   return s.anchor?.publication_date || "";
 }
 
+function integrationStatus(source) {
+  return source.audit?.outcome ?? source.status;
+}
+
 function statusBadge(status) {
   return element("span", labels[status] ?? status, {class: "badge " + status});
 }
@@ -52,7 +56,7 @@ function renderOverview() {
   $("source-total").textContent = count.format(data.sources.length);
   $("audit-date").textContent = "Source audit " + formatDate(data.audit_date);
   for (const [status, label] of Object.entries(labels)) {
-    const total = data.sources.filter(s => s.status === status).length;
+    const total = data.sources.filter(s => integrationStatus(s) === status).length;
     if (total) {
       const segment = element("span", null, {class: status});
       segment.style.flexGrow = total;
@@ -123,7 +127,7 @@ function renderResults() {
   const matched = data.sources.filter(source =>
     (!filters.pillar || allowed.some(c => source.categories?.includes(c))) &&
     (!filters.category || source.categories?.includes(filters.category)) &&
-    (!filters.status || source.status === filters.status) &&
+    (!filters.status || integrationStatus(source) === filters.status) &&
     (!filters.institution || sourceInstitutions(source).includes(filters.institution)) &&
     tokens.every(word => source.searchText.includes(word)),
   );
@@ -155,7 +159,7 @@ function renderResults() {
       edition.append(element("span", s.anchor.edition, {class: "row-meta"}));
     }
     const state = element("td");
-    state.append(statusBadge(s.status));
+    state.append(statusBadge(integrationStatus(s)));
     row.append(title, element("td", s.publisher || "Not recorded"), edition, state);
     rows.append(row);
   }
@@ -247,7 +251,7 @@ function browseSections(section, source) {
 function openDetail(source, trigger) {
   opener = trigger;
   const panel = $("detail-body");
-  panel.replaceChildren(statusBadge(source.status), element("h2", source.title, {id: "source-title"}));
+  panel.replaceChildren(statusBadge(integrationStatus(source)), element("h2", source.title, {id: "source-title"}));
   if (source.description) panel.append(element("p", source.description, {class: "detail-description"}));
   const meta = element("dl", null, {class: "detail-meta"});
   metadataEntry(meta, "Publisher", source.publisher);
@@ -271,8 +275,11 @@ function openDetail(source, trigger) {
 
   const coverage = addSection(panel, "Integration and verification");
   if (source.audit) {
+    if (source.audit.blocker_category) {
+      coverage.append(element("p", source.audit.blocker_category, {class: "blocker-heading"}));
+    }
     coverage.append(element("p", source.audit.original_check));
-    list(coverage, source.audit.checks);
+    list(coverage, [...source.audit.checks, ...(source.audit.details ?? [])]);
     if (source.audit.next_needed) coverage.append(element("p", source.audit.next_needed));
   } else {
     coverage.append(element("p", "An audit for this published version has yet to be recorded."));

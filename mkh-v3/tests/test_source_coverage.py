@@ -1,6 +1,7 @@
 import hashlib
 import importlib.util
 import io
+import json
 from pathlib import Path
 import shutil
 import tempfile
@@ -27,6 +28,23 @@ def make_source(raw, terms):
 
 
 class EditionCoverage(unittest.TestCase):
+    def test_api_original_fields_visible_under_dataset_discovery(self):
+        observations = [{"value": None, "name": "first", "conditions": {"measure": "people"}},
+                        {"value": 13, "name": "second", "conditions": {"measure": "people"}}]
+        raw = json.dumps([{"page": 1, "pages": 2, "total": 3}, observations]).encode()
+        terms = b"fixture licence"
+        source, receipt = make_source(raw, terms)
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp)
+            manifest = build_edition(source, "response.json", raw, receipt, terms, path)
+            k = Knowledge(path, releases=[manifest])
+            self.assertEqual(k.source_page(source["id"], kind="dataset")["matching_total"], 1)
+            coverage = k.inspect(source["id"])["coverage"]
+            self.assertEqual(coverage["status"], "partial")
+            table = coverage["tables"][0]["name"]
+            result = k.query_component(source["id"], table, f'SELECT original_json_record FROM "{table}" ORDER BY id', Evidence(k, False))
+            self.assertEqual([json.loads(r["original_json_record"]) for r in result["data"]["rows"]], observations)
+
     def test_sparse_workbook_preserves_published_formula_cache_and_missing_values(self):
         stored = io.BytesIO()
         workbook = openpyxl.Workbook()

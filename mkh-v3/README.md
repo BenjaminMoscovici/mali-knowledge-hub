@@ -219,6 +219,10 @@ imported research database and exports only metadata linked to active source IDs
 `scripts/audit_atlas_editions.py` checks each edition against original files available in the
 audit inbox. Atlas labels a source audit by its exact V3.1 release. Source detail includes
 the registered original when reuse allows it, available text, component schemas and known gaps.
+The audit marks full integration as blocked when exact originals or whole-work reuse are
+unavailable. The active edition may still contain approved text or data. It marks an edition
+partial when the original and permissions are available and extraction or verification remains open.
+The offline raster verifier uses GDAL to reconcile the native cell table with the exact source file.
 
 V3.1 Deep defaults to GPT-6.2 Astra with up to 250 seconds for research, synthesis
 and review. A separate model request checks a planned draft against the original

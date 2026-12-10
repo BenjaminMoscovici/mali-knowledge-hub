@@ -35,6 +35,7 @@ h1{font-size:clamp(2.85rem,5.9vw,5.4rem);line-height:1.04;margin:.14em 0 .19em}
 .status-bar .complete,.legend .complete{background:#80bd9f}
 .status-bar .partial,.legend .partial{background:#eaca7f}
 .status-bar .metadata_only,.legend .metadata_only{background:#a9b5c5}
+.status-bar .blocked,.legend .blocked{background:#dfaa90}
 .legend{display:flex;gap:8px 16px;flex-wrap:wrap;margin-top:11px;color:#e6eee7;font-size:.76rem}
 .legend b{color:#fff}
 .legend i{display:inline-block;width:7px;height:7px;border-radius:100%;margin-right:5px}
@@ -79,6 +80,8 @@ tbody tr:hover{background:#fafcf8}
 .badge.complete{background:#e8f3e9;color:#245841}
 .badge.partial{background:#fbefd9;color:#765012}
 .badge.metadata_only{background:#e9ecf0;color:#495568}
+.badge.blocked{background:#f8e8e2;color:#843c28}
+.blocker-heading{font-weight:750;color:#713d2d}
 .empty{text-align:center;padding:33px 14px;color:var(--muted)}
 .empty h3,.empty p{margin:2px}
 .pagination{display:flex;justify-content:flex-end;align-items:center;gap:12px;padding:14px 0 21px;font-size:.8rem}

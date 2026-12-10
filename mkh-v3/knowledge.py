@@ -16,7 +16,7 @@ import httpx
 from disk_tables import input_records, open_snapshot
 from source_coverage import load_edition, manifest_coverage
 from scope_review import validate_scope
-from retrieval import SearchIndex, normalize
+from retrieval import SearchIndex, normalize, has_source_kind
 
 CANON = Path(__file__).resolve().parent / "canon"
 SQL_NAME = re.compile(r"[a-z][a-z0-9_]{0,63}\Z")
@@ -271,12 +271,10 @@ class Knowledge:
 
     @staticmethod
     def document_coverage(source):
-        if source["type"] != "document":
-            return {}
         snapshot = source.get("document_snapshot")
         if snapshot:
             return {"document_coverage":"full text","sections":snapshot["sections"],"pdf_pages":snapshot.get("pages")}
-        return {"document_coverage":"published passages"}
+        return {"document_coverage":"published passages"} if source.get("passages") else {}
 
     def source_page(self, query="", kind=None, offset=0, page_size=24, affinities=None):
         if type(offset) is not int or offset < 0 or (kind is not None and kind not in SOURCE_TYPES):
@@ -286,7 +284,7 @@ class Knowledge:
             matches = [entry["source"] for entry in ranked]
         else:
             matches = [self.sources[key] for key in sorted(self.sources)
-                       if not kind or self.sources[key]["type"] == kind]
+                       if has_source_kind(self.sources[key], kind)]
         page = matches[offset:offset + page_size]
         fields = ("id", "title", "type", "publisher", "period", "geography", "description", "table", "entity_keys")
         return {"catalogue_total": len(self.sources), "matching_total": len(matches), "offset": offset,

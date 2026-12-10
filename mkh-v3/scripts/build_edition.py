@@ -13,6 +13,7 @@ import re
 import sys
 import tempfile
 import unicodedata
+from xml.etree import ElementTree
 import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -149,7 +150,7 @@ class Package:
         tables, gaps = extract(raw)
         self.store_verified_grids(tables, gaps, decimal_separator)
 
-    def store_verified_grids(self, tables, gaps, decimal_separator=None):
+    def store_verified_grids(self, tables, gaps, decimal_separator=None, *, title="Reconciled PDF table cells"):
         from scripts.pdf_records import field_value
         fields = ["Table locator", "PDF page", "Table row", "Table column", "Printed value"]
         numeric_fields = decimal_separator in {".", ","}
@@ -171,7 +172,7 @@ class Package:
                     yield locator, values
 
         unresolved = sum(item[2] for item in tables)
-        self.store_table("Reconciled PDF table cells", fields, normalized(), None)
+        self.store_table(title, fields, normalized(), None)
         self.tables[-1]["verification"] = {
             "method": "Independent PDF word geometry reconciled for each published cell",
             "verified_cells": sum(len(rows) for _, rows, _ in tables), "unresolved_cells": unresolved,
@@ -204,10 +205,7 @@ class Package:
         with zipfile.ZipFile(io.BytesIO(raw)) as archive:
             if len(archive.infolist()) > 1000 or sum(f.file_size for f in archive.infolist()) > 4 * MAX_BYTES:
                 raise ValueError("Workbook expands beyond the packaging budget")
-            visual_assets = [name for name in archive.namelist()
-                             if name.startswith(("xl/drawings/", "xl/charts/", "xl/media/")) and not name.endswith("/")]
-        if visual_assets:
-            self.gaps.append("Workbook charts or drawings are preserved in the original file but not represented as queryable visual objects.")
+            self.workbook_objects(label, archive)
         with closing(load_workbook(io.BytesIO(raw), read_only=True, data_only=False, keep_links=False)) as book:
             for sheet in book:
                 name = f"{label} / {sheet.title}"
@@ -235,6 +233,34 @@ class Package:
                                        for (row, col), f in sorted(formulas.items())), None)
                     if missing:
                         self.gaps.append(f"{name[:290]} has {missing} formula cells without a usable published cached value. No values were calculated.")
+
+    def workbook_objects(self, label, archive):
+        parts = [name for name in archive.namelist() if not name.endswith("/") and
+                 name.startswith(("xl/charts/", "xl/drawings/", "xl/media/", "xl/tables/", "xl/connections.xml"))]
+        # Structural parts expose chart caches, relationships and definitions without executing workbook formulas.
+        if not parts:
+            return
+        rows = []
+        for part in parts:
+            if not part.endswith((".xml", ".rels")):
+                self.attachments.append({"name": part, "status": "original_only"})
+                continue
+            root = ElementTree.fromstring(archive.read(part))
+            stack = [(root, "/0", None)]
+            while stack:
+                node, path, parent = stack.pop()
+                rows.append((f"{part}{path}", [part, path, parent, node.tag, dict(node.attrib), node.text, node.tail]))
+                if len(rows) * 7 > MAX_CELLS:
+                    raise ValueError("Workbook object inventory exceeds the packaging budget")
+                stack.extend((child, f"{path}/{i}", path) for i, child in reversed(list(enumerate(node))))
+            self.attachments.append({"name": part, "status": "searchable_tables"})
+        if rows:
+            self.store_table(label + " workbook objects", ["Original XML part", "Node path", "Parent path", "Qualified tag",
+                                                             "Attributes JSON", "Text", "Tail text"], rows, None)
+            self.tables[-1]["verification"] = {"method": "Every node and attribute of the registered workbook object parts",
+                                               "verified_rows": len(rows)}
+        if any(a["status"] == "original_only" and a["name"] in parts for a in self.attachments):
+            self.gaps.append("Some binary workbook objects are available in the original file only.")
 
     def geojson(self, label, raw):
         obj = json.loads(raw)
@@ -270,6 +296,23 @@ class Package:
                 self.add_tables(label, archive.read(f), suffix)
                 self.attachments.append({"name": label, "status": "searchable_tables"})
 
+    def raster(self, raw, source, receipt):
+        from scripts.raster_cells import compare
+
+        metadata, native = compare(raw, self.canon, source, receipt["raster_fields"])
+        snapshot = source["table_snapshot"]
+        digest = snapshot["sha256"]
+        write_asset(self.canon / "edition-tables" / (digest + ".sqlite.gz"), native.read_bytes())
+        self.tables.append({
+            "name": source["table"], "title": "Original raster cells with observations", "header_row": None,
+            "columns": source["columns"], "headers": {name: name for name in source["columns"] if name not in {"id", "locator"}},
+            "row_count": snapshot["row_count"], "sha256": digest,
+            "verification": {"method": "Every cell, pixel centre and the implicit NoData mask compared with decoded GeoTIFF",
+                             "verified_rows": snapshot["row_count"], "nodata_cells": metadata["nodata_cells"]},
+        })
+        self.store_table("Raster grid metadata and NoData reconstruction", ["Field", "Value"],
+                         ((n, [field, value]) for n, (field, value) in enumerate(metadata.items(), 1)), None)
+
     def add_tables(self, label, raw, suffix):
         if suffix in {".csv", ".tsv"}:
             self.csv(label, raw, suffix)
@@ -277,10 +320,39 @@ class Package:
             self.workbook(label, raw)
         elif suffix == ".geojson":
             self.geojson(label, raw)
+        elif suffix == ".json":
+            self.json_records(raw)
         elif suffix == ".zip":
             self.members(raw)
         else:
             raise ValueError("No complete-file parser for this format")
+
+    def json_records(self, raw):
+        def unique(pairs):
+            if len({key for key, _ in pairs}) != len(pairs):
+                raise ValueError("Original JSON repeats an object key")
+            return dict(pairs)
+
+        payload = json.loads(raw, object_pairs_hook=unique)
+        # Accept a record array, optionally preceded by a publisher metadata object.
+        metadata, records = ({}, payload)
+        if (isinstance(payload, list) and len(payload) == 2 and isinstance(payload[0], dict)
+                and isinstance(payload[1], list)):
+            metadata, records = payload
+        if not isinstance(records, list) or not records or not all(isinstance(row, dict) for row in records):
+            raise ValueError("JSON has no supported array of records")
+        fields = list(dict.fromkeys(field for row in records for field in row))
+        self.store_table("API response records", [*fields, "Original JSON record"],
+                         ((n, [*(row.get(field) for field in fields), row]) for n, row in enumerate(records, 1)), None)
+        self.tables[-1]["verification"] = {"method": "Original record count and complete JSON objects",
+                                           "verified_rows": len(records)}
+        if metadata:
+            self.store_table("API response metadata", ["Field", "Value"],
+                             ((n, [field, value]) for n, (field, value) in enumerate(metadata.items(), 1)), None)
+            if type(metadata.get("pages")) is int and metadata["pages"] > 1:
+                self.gaps.append(f"This original response is page {metadata.get('page')} of {metadata['pages']} API pages.")
+            if type(metadata.get("total")) is int and metadata["total"] != len(records):
+                self.gaps.append(f"The publisher reports {metadata['total']} records. This artifact contains {len(records)}.")
 
     def pdf_tables(self, raw):
         import fitz
@@ -346,6 +418,8 @@ def build_edition(source, filename, raw, receipt, terms, canon):
             package.pdf_tables(raw)
         else:
             package.html_tables(raw, receipt.get("body_xpath"))
+    elif suffix in {".tif", ".tiff"}:
+        package.raster(raw, source, receipt)
     else:
         package.add_tables(filename, raw, suffix)
     if not package.tables and not result.get("document_snapshot"):
