@@ -26,7 +26,8 @@
         "Registered SHA-256: 041b4f391c6a6ce60862a6d3f05a9ec78f7365ecfa9e4f7ff720b4cd0dc64d89.",
         "HTTP 200 returned 11,686,188 bytes with SHA-256 17983d591032fab2751a783715b4cfd3596e56ae6fde843f2878215f1e6b80f9.",
         "Retrieval attempt: HTTP 202."
-      ]
+      ],
+      "next_action": "Ask Climate Hazards Center UC Santa Barbara & WFP for the archived edition or snapshot with SHA-256 041b4f391c6a6ce60862a6d3f05a9ec78f7365ecfa9e4f7ff720b4cd0dc64d89. If the publisher can supply only a revised release, register it as a new edition with its own date and checksum."
     },
     "mli-cod-ab": {
       "release": "v03 · edition package 9ec957ab00cc",
@@ -56,7 +57,8 @@
         "PDF p. 8 table 1 was held because too few eligible cells could be verified.",
         "PDF p. 8 table 2 was held because too few eligible cells could be verified.",
         "Scanned layout review found 8 candidate image-bearing pages, checked 0 with cropped OCR, and held 0 candidate rows. 0 pages lacked comparable positioned text, 0 candidate pages remained outside the OCR budget, and 0 groups could not be read by OCR."
-      ]
+      ],
+      "next_action": "Request a dated, attributable machine-readable export of the complete factual dataset from Ministère de l’Économie et des Finances du Mali · Direction générale du Budget, with its data licence and field definitions. For whole-work coverage, obtain an explicit reuse grant for this edition and any third-party components."
     },
     "mli-dtm-round83-regional-idps": {
       "release": "Round 83 September 2025 · edition package c4aa7df51da8",
@@ -83,48 +85,48 @@
         "Registered SHA-256: b0dd0898fc4ec8f71655a216f33b8037cfa4c82d4822f7fd1a1eb79d1fba4e60.",
         "HTTP 200 returned 101,970 bytes with SHA-256 e109e44c11085600e6cf3b07547cc0b489be31ddfe02e872413c5f89e1a7d323.",
         "Retrieval attempt: HTTP 429."
-      ]
+      ],
+      "next_action": "Ask European Commission for the archived edition or snapshot with SHA-256 b0dd0898fc4ec8f71655a216f33b8037cfa4c82d4822f7fd1a1eb79d1fba4e60. If the publisher can supply only a revised release, register it as a new edition with its own date and checksum."
     },
     "mli-eu-joint-programming-addendum": {
-      "release": "C(2024)7502, Addendum No. 1 · full text aaf2ad4aecc8 · edition package 5c772300813a",
-      "status": "partial",
+      "release": "C(2024)7502, Addendum No. 1 · full text aaf2ad4aecc8 · edition package 7201ef3007ac",
+      "status": "complete",
       "original_check": "Original bytes match the registered SHA-256.",
       "checks": [
-        "1 edition tables passed schema, row-count and checksum checks.",
-        "Independent PDF page count: 58. Indexed text appears on 58 physical pages."
+        "2 edition tables passed schema, row-count and checksum checks.",
+        "Independent PDF page count: 58. Indexed text appears on 58 physical pages.",
+        "Per-page words and ordered glyphs reconciled against Poppler, with PDF object inventory and visual layout review across 58 original pages.",
+        "All material grids visually inventoried and positionally reconciled on PDF pages 7, 10–13, 16–17, 19–24, 26–38, 40–42, 44, 46–58.",
+        "1,475 geometrically located PDF grid cells reconciled to original readers, including verified blanks."
       ],
-      "next_needed": "The exact original is available. Remaining extraction, layout or attachment gaps are listed below.",
-      "outcome": "partial",
-      "blocker_category": "Extraction or verification",
+      "next_needed": "",
+      "outcome": "complete",
+      "blocker_category": null,
       "details": [
-        "PDF p. 7 table 1 was held because too few eligible cells could be verified.",
-        "Vector graphics or ruled layout on 43 original PDF pages (7, 10–13, 16–17, 19–24, 26–38, 40–42, 44, 46–58)."
+        "The complete grid component includes 1,098 corroborated text cells and 377 verified blank cells, with original page and cell coordinates."
       ]
     },
     "mli-eu-original-programming": {
-      "release": "C(2021)9376 annex; original programming · full text b65d07365cfa · edition package 93c2c0279cb5",
+      "release": "C(2021)9376 annex; original programming · full text d3c136f8ba2b · edition package dc9755a5641f",
       "status": "partial",
       "original_check": "Original bytes match the registered SHA-256.",
       "checks": [
-        "1 edition tables passed schema, row-count and checksum checks.",
-        "Independent PDF page count: 140. Indexed text appears on 138 physical pages."
+        "2 edition tables passed schema, row-count and checksum checks.",
+        "Independent PDF page count: 140. Indexed text appears on 138 physical pages.",
+        "5 additional searchable lines agreed across Tesseract and PP-OCR on rendered original pages.",
+        "1,024 geometrically located PDF grid cells reconciled to original readers, including verified blanks."
       ],
       "next_needed": "The exact original is available. Remaining extraction, layout or attachment gaps are listed below.",
       "outcome": "partial",
       "blocker_category": "Extraction or verification",
       "details": [
-        "PDF p. 18 table 1 was held because too few eligible cells could be verified.",
-        "PDF p. 19 table 1 was held because too few eligible cells could be verified.",
-        "PDF p. 28 table 1 was held because too few eligible cells could be verified.",
-        "PDF p. 59 table 1 was held because too few eligible cells could be verified.",
-        "PDF p. 59 table 2 was held because too few eligible cells could be verified.",
-        "PDF p. 59 table 4 was held because too few eligible cells could be verified.",
-        "PDF p. 60 table 1 was held because too few eligible cells could be verified.",
-        "Scanned layout review found 27 candidate image-bearing pages, checked 0 with cropped OCR, and held 0 candidate rows. 0 pages lacked comparable positioned text, 0 candidate pages remained outside the OCR budget, and 0 groups could not be read by OCR.",
+        "Tesseract and PP-OCR checked 7 of 7 flagged scanned-text pages. 370 lines agreed, including 5 additional searchable lines. 120 detections failed the agreement or confidence check.",
+        "Independent geometry review checked 26 PDF pages and exposed 292 verified text cells and 732 structurally verified blanks across 6 admitted grids. 0 cells and 0 candidate grids were held.",
         "Raster or scanned content on 63 original PDF pages (1, 4–5, 7, 30, 33, 36, 39, 42, 45, 49, 52, 57, 61, 66, 68, 71, 74, 76, 79, 96–138).",
         "Vector graphics or ruled layout on 73 original PDF pages (1, 8, 12–16, 18–19, 21, 26–29, 33, 45–46, 49, 54, 57–60, 66, 68, 83–85, 89, 94–98, 100, 103–140).",
         "Text disagreement on 7 original PDF pages (4–5, 7, 61, 99, 112, 129)."
-      ]
+      ],
+      "next_action": "Reconcile remaining OCR or embedded-text disagreements against the original page images or obtain an authoritative text edition. Review the unresolved table, diagram or visually formatted regions against the original pages, with cell-level verification where applicable."
     },
     "mli-fao-country-programme-evaluation": {
       "release": "Evaluation of the 2018–2022 country programme, publisher summary checked 2026-11-27 · full text 59e09a2e51f5",
@@ -138,25 +140,28 @@
         "Registered SHA-256: 613189ef71cce98d6143059c9127138ab47cc51cdedb0cba664f7eb1d585e432.",
         "HTTP 200 returned 55,382 bytes with SHA-256 84e3f4b053e25ecfe07d9cdea90dc30d1e676921eda1450394f7a6414b423dc5.",
         "HTTP 200 returned 55,382 bytes with SHA-256 84e3f4b053e25ecfe07d9cdea90dc30d1e676921eda1450394f7a6414b423dc5."
-      ]
+      ],
+      "next_action": "Ask Food and Agriculture Organization of the United Nations (FAO) for the archived edition or snapshot with SHA-256 613189ef71cce98d6143059c9127138ab47cc51cdedb0cba664f7eb1d585e432. If the publisher can supply only a revised release, register it as a new edition with its own date and checksum."
     },
     "mli-finance-law-2026": {
-      "release": "Loi initiale promulguée le 18 décembre 2025 · full text c895bf3ab272 · edition package 0c39c380774e",
+      "release": "Loi initiale promulguée le 18 décembre 2025 · full text c895bf3ab272 · edition package e9eec8902b10",
       "status": "partial",
       "original_check": "Original bytes match the registered SHA-256.",
       "checks": [
-        "4 edition tables passed schema, row-count and checksum checks.",
-        "Independent PDF page count: 44. Indexed text appears on 44 physical pages."
+        "5 edition tables passed schema, row-count and checksum checks.",
+        "Independent PDF page count: 44. Indexed text appears on 44 physical pages.",
+        "386 geometrically located PDF grid cells reconciled to original readers, including verified blanks."
       ],
       "next_needed": "The exact original is available. Remaining extraction, layout or attachment gaps are listed below.",
       "outcome": "partial",
       "blocker_category": "Extraction or verification",
       "details": [
-        "325 additional verified PDF table cells are available as structured records.",
+        "Independent geometry review checked 16 PDF pages and exposed 386 verified text cells and 0 structurally verified blanks across 12 admitted grids. 0 cells and 0 candidate grids were held.",
         "Vector graphics or ruled layout on 17 original PDF pages (1, 4–5, 9, 12, 14, 21–22, 24–27, 34, 36–37, 39, 43).",
         "Raster or scanned content on 1 original PDF pages (5).",
         "Text disagreement on 1 original PDF pages (8)."
-      ]
+      ],
+      "next_action": "Reconcile remaining OCR or embedded-text disagreements against the original page images or obtain an authoritative text edition. Review the unresolved table, diagram or visually formatted regions against the original pages, with cell-level verification where applicable."
     },
     "mli-fts-requirements-funding": {
       "release": "FTS export updated 2026-11-27T05:08:03.069330",
@@ -169,7 +174,8 @@
       "details": [
         "Registered SHA-256: 2625c69718227baeb710fd50444dfeac033c5a9d3bfec15d0f71f3b090fb522e.",
         "HTTP 200 returned 4,025 bytes with SHA-256 d816016dfcd00834ad9ce86820029f8ff47b9764cc2ca3c94b904d9fd0716408."
-      ]
+      ],
+      "next_action": "Ask OCHA Financial Tracking System (FTS) for the archived edition or snapshot with SHA-256 2625c69718227baeb710fd50444dfeac033c5a9d3bfec15d0f71f3b090fb522e. If the publisher can supply only a revised release, register it as a new edition with its own date and checksum."
     },
     "mli-iati-worldbank": {
       "release": "HDX resource snapshot retrieved 2026-11-27",
@@ -182,7 +188,8 @@
       "details": [
         "Registered SHA-256: d0f5aca9fe9cd29510e8ccf254881a91bb95cfb0cb96da830038d8a8d1be7447.",
         "HTTP 200 returned 14,966,771 bytes with SHA-256 7ddbb0fb8d6f35c11e6a7d138816f4cacc610c0b79deaf7ebfb72acd06801f74."
-      ]
+      ],
+      "next_action": "Ask World Bank / IATI via HDX for the archived edition or snapshot with SHA-256 d0f5aca9fe9cd29510e8ccf254881a91bb95cfb0cb96da830038d8a8d1be7447. If the publisher can supply only a revised release, register it as a new edition with its own date and checksum."
     },
     "mli-ieg-p144442": {
       "release": "ICRR0023565; project 2013–2022; document publication date unverified",
@@ -194,7 +201,8 @@
       "blocker_category": "Whole-work reuse unverified",
       "details": [
         "Recorded reuse scope: Public factual findings/paraphrases only; full-text reproduction rights not assumed."
-      ]
+      ],
+      "next_action": "Ask World Bank Independent Evaluation Group or the named rights holder to identify the reuse terms for this exact edition, including annexes, images and third-party material. A dated grant or separately licensed publisher edition is needed."
     },
     "mli-ieg-p160641": {
       "release": "ICRR0024442; reviewed 2025-06-10",
@@ -206,7 +214,8 @@
       "blocker_category": "Whole-work reuse unverified",
       "details": [
         "Recorded reuse scope: Public factual findings/paraphrases only; full-text reproduction rights not assumed."
-      ]
+      ],
+      "next_action": "Ask World Bank Independent Evaluation Group or the named rights holder to identify the reuse terms for this exact edition, including annexes, images and third-party material. A dated grant or separately licensed publisher edition is needed."
     },
     "mli-instat-localities-2023-nov2026": {
       "release": "Novembre 2026 · edition package 0a54728401fb",
@@ -223,7 +232,8 @@
         "Recorded reuse scope: Source: Institut national de la statistique du Mali. Adapted from information licensed under the INSTAT Open Data Licence. Population figures and row labels only. Attribution to INSTAT..",
         "PDF p. 4 table 1 was held because too few eligible cells could be verified.",
         "Scanned layout review found 5 candidate image-bearing pages, checked 0 with cropped OCR, and held 0 candidate rows. 0 pages lacked comparable positioned text, 0 candidate pages remained outside the OCR budget, and 0 groups could not be read by OCR."
-      ]
+      ],
+      "next_action": "Request a dated, attributable machine-readable export of the complete factual dataset from Institut national de la statistique du Mali (INSTAT), with its data licence and field definitions. For whole-work coverage, obtain an explicit reuse grant for this edition and any third-party components."
     },
     "mli-instat-rgph5-global-2022": {
       "release": "RGPH5-2022-preliminaire-2023-11 · edition package dafea49dbb6f",
@@ -238,7 +248,8 @@
       "details": [
         "Recorded reuse scope: Source: Institut national de la statistique du Mali. Numeric tables and their field labels adapted under the INSTAT Open Data Licence. Attribution to INSTAT..",
         "Scanned layout review found 34 candidate image-bearing pages, checked 0 with cropped OCR, and held 0 candidate rows. 0 pages lacked comparable positioned text, 0 candidate pages remained outside the OCR budget, and 0 groups could not be read by OCR."
-      ]
+      ],
+      "next_action": "Request a dated, attributable machine-readable export of the complete factual dataset from INSTAT Mali / BCR, with its data licence and field definitions. For whole-work coverage, obtain an explicit reuse grant for this edition and any third-party components."
     },
     "mli-inv-000123": {
       "release": "R2025A v1 · 2020 · constrained 1 km UA · edition package 321d1ccb0524",
@@ -291,7 +302,8 @@
         "Registered SHA-256: 95a62c64e69d5380d26f5a02c0cbeb0edb07d1e684368b4b101a18873c5a4f32.",
         "HTTP 200 returned 12,454 bytes with SHA-256 78bf9dffba179ce4273e402ce8c8240bfd7ae6558a127014d1eb7165f7200ee9.",
         "HTTP 200 returned 36,958 bytes with SHA-256 ec5ca2f8b086512d6c0a2495fd12c55437feff2f6d8ff44b8d1f111d446bebbc."
-      ]
+      ],
+      "next_action": "Ask NASA POWER for the archived edition or snapshot with SHA-256 95a62c64e69d5380d26f5a02c0cbeb0edb07d1e684368b4b101a18873c5a4f32. If the publisher can supply only a revised release, register it as a new edition with its own date and checksum."
     },
     "mli-inv-000334": {
       "release": "WDI API snapshot 2026-11-26 / provider 2026-11-11 · edition package 08ff87449561",
@@ -320,22 +332,24 @@
       "details": []
     },
     "mli-inv-000614": {
-      "release": "Loi n°2023-007 du 13 mars 2023 · full text ee5a669b1756 · edition package d3aea6ecc281",
+      "release": "Loi n°2023-007 du 13 mars 2023 · full text 04a8e72d2efa · edition package c8f5fef49d40",
       "status": "partial",
       "original_check": "Original bytes match the registered SHA-256.",
       "checks": [
         "1 edition tables passed schema, row-count and checksum checks.",
-        "Independent PDF page count: 378. Indexed text appears on 378 physical pages."
+        "Independent PDF page count: 378. Indexed text appears on 378 physical pages.",
+        "1,052 additional searchable lines agreed across Tesseract and PP-OCR on rendered original pages."
       ],
       "next_needed": "The exact original is available. Remaining extraction, layout or attachment gaps are listed below.",
       "outcome": "partial",
       "blocker_category": "Extraction or verification",
       "details": [
-        "1,916 additional verified PDF table cells are available as structured records.",
-        "Scanned layout review found 378 candidate image-bearing pages, checked 102 with cropped OCR, and held 316 candidate rows. 0 pages lacked comparable positioned text, 0 candidate pages remained outside the OCR budget, and 0 groups could not be read by OCR.",
+        "Tesseract and PP-OCR checked 51 of 253 flagged scanned-text pages. 4,118 lines agreed, including 1,052 additional searchable lines. 167 detections failed the agreement or confidence check.",
         "Text disagreement on 253 original PDF pages (1, 11–12, 14–15, 17, 21, 24–27, 30, 33–36, 38–39, 43, 45, 47, 52–53, 56–60, 64–70, 72, 76–77, 80–83, 85–102, 106, 109–123, 125, 127, 130–132, 134, 136–138, 142–153, 155, 157, 159, 161, 163–166, 168–171, 173, 177, 179–181, 184, 186–189, 192, 194–205, 207–212, 215, 217–222, 224, 226–230, 232, 235, 238–246, 249–253, 259, 261, 264–267, 269, 273–274, 276–278, 281–284, 286–290, 292–300, 302–304, 306, 308–309, 311–320, 322, 324, 326–336, 339–340, 344, 346, 348–351, 353, 356–366, 368, 370–371, 373–376).",
-        "Raster or scanned content on 378 original PDF pages (1–378)."
-      ]
+        "Raster or scanned content on 378 original PDF pages (1–378).",
+        "Flagged scanned-text pages awaiting a second OCR engine or review: 11–12, 14–15, 21, 24–26, 30, 33–35, 38–39, 43, 45, 52–53, 56–57, 59–60, 64–65, 67–70, 76–77, 80–81, 83, 85–87, 89–92, 94–97, 99–102, 109–112, 114–117, 119–122, 125, 127, 130–131, 134, 136–138, 143–146, 148–151, 153, 155, 157, 159, 163–166, 169–171, 173, 179–181, 184, 187–189, 192, 195–198, 200–203, 205, 207–209, 211–212, 215, 217, 219–222, 226–229, 232, 235, 238–239, 241–244, 246, 249–251, 253, 259, 261, 264, 266–267, 269, 273, 276–278, 281, 283–284, 286–287, 289–290, 292–293, 295–298, 300, 302–304, 308–309, 311–312, 314–317, 319–320, 322, 324, 327–330, 332–335, 339–340, 344, 346, 349–351, 353, 357–360, 362–365, 368, 370–371, 373, 375–376."
+      ],
+      "next_action": "Reconcile remaining OCR or embedded-text disagreements against the original page images or obtain an authoritative text edition."
     },
     "mli-inv-000734": {
       "release": "Journal officiel du Mali — 2026, n° spécial 10 · 2026-10-20 · full text bab811fce4b2 · edition package d897cc1c890c",
@@ -388,7 +402,8 @@
       "details": [
         "Registered SHA-256: 2d40305d14c3d794013c6e2318d95a788538649937acbde799e74ac353d6745d.",
         "HTTP 200 returned 375,126 bytes with SHA-256 accbdcf1de2853f9b4b69700895ea8d99b25e32745ee40dc67ae93408064f58f."
-      ]
+      ],
+      "next_action": "Ask World Bank for the archived edition or snapshot with SHA-256 2d40305d14c3d794013c6e2318d95a788538649937acbde799e74ac353d6745d. If the publisher can supply only a revised release, register it as a new edition with its own date and checksum."
     },
     "r3-audit": {
       "release": "VER-74747ec8248a0538 · Octobre 2026 · suivi de la vérification financière de 2024 · edition package be2cb156b32e",
@@ -404,7 +419,8 @@
         "Recorded reuse scope: République du Mali, ordonnance 2026-015/PT-RM, article 14. Sélection de simples informations factuelles attribuées, rédaction MKH. Extracted numerical cells and short factual field labels with attribution..",
         "97 additional verified PDF table cells are available as structured records.",
         "PDF page 2 has no independently verifiable positioned text."
-      ]
+      ],
+      "next_action": "Request a dated, attributable machine-readable export of the complete factual dataset from Bureau du Vérificateur Général du Mali, with its data licence and field definitions. For whole-work coverage, obtain an explicit reuse grant for this edition and any third-party components."
     },
     "r3-budget": {
       "release": "REL-fa1bd65fc02235a4 · Septembre 2025 · projet DPPD-PAP 2026–2028 · edition package 8a2c35ad7fb6",
@@ -452,7 +468,8 @@
         "PDF grid detection stopped at page 204 of 601.",
         "Scanned layout review found 1 candidate image-bearing pages, checked 0 with cropped OCR, and held 0 candidate rows. 0 pages lacked comparable positioned text, 0 candidate pages remained outside the OCR budget, and 0 groups could not be read by OCR.",
         "Component recovery held: 8 candidate cells were held under factual-only reuse terms."
-      ]
+      ],
+      "next_action": "Request a dated, attributable machine-readable export of the complete factual dataset from Ministère de l’Économie et des Finances du Mali, with its data licence and field definitions. For whole-work coverage, obtain an explicit reuse grant for this edition and any third-party components."
     },
     "r3-cabinet": {
       "release": "REL-acd632d728411ea9 · Répertoire consulté le 27 novembre 2026",
@@ -465,7 +482,8 @@
       "details": [
         "Registered SHA-256: d1cfdb60f4831fbbcbfe9ebb8a74f05a69caaa7a299c135fe2a51d7969e08041.",
         "HTTP 200 returned 215,490 bytes with SHA-256 9a066a05e6b8d1dd0f90056899bfe6896270fe7f27c024668a2fb6b53a5aaa5c."
-      ]
+      ],
+      "next_action": "Ask Primature du Mali for the archived edition or snapshot with SHA-256 d1cfdb60f4831fbbcbfe9ebb8a74f05a69caaa7a299c135fe2a51d7969e08041. If the publisher can supply only a revised release, register it as a new edition with its own date and checksum."
     },
     "r3-canada-kenieba": {
       "release": "R2V-8b64c171a567347f · Project profile · checked November 2026 · full text 3793089a4659",
@@ -478,7 +496,8 @@
       "details": [
         "Registered SHA-256: 7c7d0b1ebba07bc6b8451dc630d71bed2c7d5dc9f63143ad2181603c8e736c54.",
         "Retrieval attempt: HTTP 503."
-      ]
+      ],
+      "next_action": "Request the registered edition from Global Affairs Canada via a stable archive or direct file. Verify SHA-256 7c7d0b1ebba07bc6b8451dc630d71bed2c7d5dc9f63143ad2181603c8e736c54 before resuming rights and content review."
     },
     "r3-court": {
       "release": "REL-d5227b032aa5bb4b · Rapport annuel 2025, décembre 2025 · edition package f578312a8053",
@@ -501,7 +520,8 @@
         "PDF p. 52 table 2 was held because too few eligible cells could be verified.",
         "Scanned layout review found 8 candidate image-bearing pages, checked 0 with cropped OCR, and held 0 candidate rows. 0 pages lacked comparable positioned text, 0 candidate pages remained outside the OCR budget, and 0 groups could not be read by OCR.",
         "Component recovery held: 2 candidate cells were held under factual-only reuse terms."
-      ]
+      ],
+      "next_action": "Request a dated, attributable machine-readable export of the complete factual dataset from Cour suprême du Mali, Section des comptes, with its data licence and field definitions. For whole-work coverage, obtain an explicit reuse grant for this edition and any third-party components."
     },
     "r3-dnat": {
       "release": "REL-0de7ab7108b974b3 · Atlas des infrastructures sanitaires · collecte 2024 et atelier 2025 · edition package e350b69ddd52",
@@ -516,7 +536,8 @@
       "details": [
         "Recorded reuse scope: Attributable factual data and their table labels from the official publication. Ordonnance 2026-015/PT-RM, Article 14. Rights scope is limited to the data..",
         "Scanned layout review found 91 candidate image-bearing pages, checked 0 with cropped OCR, and held 0 candidate rows. 0 pages lacked comparable positioned text, 0 candidate pages remained outside the OCR budget, and 0 groups could not be read by OCR."
-      ]
+      ],
+      "next_action": "Request a dated, attributable machine-readable export of the complete factual dataset from Direction nationale de l’aménagement du territoire du Mali, with its data licence and field definitions. For whole-work coverage, obtain an explicit reuse grant for this edition and any third-party components."
     },
     "r3-fao-ipon": {
       "release": "REL-7650fb8f3b255991 · Office du Niger irrigation performance · publisher page checked November 2026 · full text 71579774401d",
@@ -530,24 +551,27 @@
         "Registered SHA-256: 2beac14bbbda9b6c5a233d9b0f0318587bdd29f29962df007130b6513c3acaa9.",
         "HTTP 200 returned 61,992 bytes with SHA-256 55405e410f840ab2ed4152a2a98fed265d93fca801171b7bd50e646e382b3f4a.",
         "HTTP 200 returned 61,992 bytes with SHA-256 55405e410f840ab2ed4152a2a98fed265d93fca801171b7bd50e646e382b3f4a."
-      ]
+      ],
+      "next_action": "Ask Food and Agriculture Organization of the United Nations for the archived edition or snapshot with SHA-256 2beac14bbbda9b6c5a233d9b0f0318587bdd29f29962df007130b6513c3acaa9. If the publisher can supply only a revised release, register it as a new edition with its own date and checksum."
     },
     "r3-found-065813753f8072dd": {
-      "release": "VER-d23e8a39ba1ed782 · Code des investissements 2012, art. 1 · full text 1c27ecc51ac0 · edition package 255427029558",
+      "release": "VER-d23e8a39ba1ed782 · Code des investissements 2012, art. 1 · full text 900d5717941b · edition package 1bfce3b2a5d8",
       "status": "partial",
       "original_check": "Original bytes match the registered SHA-256.",
       "checks": [
         "0 edition tables passed schema, row-count and checksum checks.",
-        "Independent PDF page count: 16. Indexed text appears on 15 physical pages."
+        "Independent PDF page count: 16. Indexed text appears on 15 physical pages.",
+        "142 additional searchable lines agreed across Tesseract and PP-OCR on rendered original pages."
       ],
       "next_needed": "The exact original is available. Remaining extraction, layout or attachment gaps are listed below.",
       "outcome": "partial",
       "blocker_category": "Extraction or verification",
       "details": [
-        "Scanned layout review found 16 candidate image-bearing pages, checked 0 with cropped OCR, and held 0 candidate rows. 1 pages lacked comparable positioned text, 0 candidate pages remained outside the OCR budget, and 0 groups could not be read by OCR.",
+        "Tesseract and PP-OCR checked 11 of 11 flagged scanned-text pages. 295 lines agreed, including 142 additional searchable lines. 67 detections failed the agreement or confidence check.",
         "Text disagreement on 11 original PDF pages (1–6, 8–11, 15).",
         "Raster or scanned content on 16 original PDF pages (1–16)."
-      ]
+      ],
+      "next_action": "Reconcile remaining OCR or embedded-text disagreements against the original page images or obtain an authoritative text edition."
     },
     "r3-found-077f8afb131b84d3": {
       "release": "VER-f11a0db566ae429b · Édition citée · Loi n°05-041 du 22 juillet 2005 portant principes de classement des routes",
@@ -559,7 +583,8 @@
       "blocker_category": "Whole-work reuse unverified",
       "details": [
         "The exact gazette includes association notices alongside the registered legislation. The earlier review covers excerpts of the law. Whole-file reuse for the other material is unverified."
-      ]
+      ],
+      "next_action": "Obtain reuse clearance for the association notices in this gazette issue, or obtain and verify a separately published official edition containing only the law."
     },
     "r3-found-0d8b5041cec6349b": {
       "release": "VER-8716b8066d254579 · Juin 2008 · observations de 1998 et 2006 · edition package 0bbfffbfae5e",
@@ -576,7 +601,8 @@
         "150 additional verified PDF table cells are available as structured records.",
         "PDF p. 123 table 1 was held because too few eligible cells could be verified.",
         "PDF p. 125 table 1 was held because too few eligible cells could be verified."
-      ]
+      ],
+      "next_action": "Request a dated, attributable machine-readable export of the complete factual dataset from Assemblée régionale de Tombouctou / ADERE-Nord, with its data licence and field definitions. For whole-work coverage, obtain an explicit reuse grant for this edition and any third-party components."
     },
     "r3-found-143b151d6befade5": {
       "release": "VER-9091b51762587246 · 1998–2009, tableau historique · edition package e4cc7541cfa6",
@@ -931,7 +957,8 @@
         "PDF grid detection stopped at page 349 of 428.",
         "Scanned layout review found 108 candidate image-bearing pages, checked 15 with cropped OCR, and held 195 candidate rows. 0 pages lacked comparable positioned text, 0 candidate pages remained outside the OCR budget, and 0 groups could not be read by OCR.",
         "Component recovery held: 2 candidate cells were held under factual-only reuse terms."
-      ]
+      ],
+      "next_action": "Request a dated, attributable machine-readable export of the complete factual dataset from Assemblée régionale de Mopti, with its data licence and field definitions. For whole-work coverage, obtain an explicit reuse grant for this edition and any third-party components."
     },
     "r3-found-16d62f2a060696e4": {
       "release": "VER-54461098d08c8355 · Février 2006 · edition package f3fa1cdacc4c",
@@ -948,7 +975,8 @@
         "PDF p. 17 table 1 was held because too few eligible cells could be verified.",
         "PDF p. 40 table 1 was held because too few eligible cells could be verified.",
         "Scanned layout review found 6 candidate image-bearing pages, checked 1 with cropped OCR, and held 5 candidate rows. 0 pages lacked comparable positioned text, 0 candidate pages remained outside the OCR budget, and 0 groups could not be read by OCR."
-      ]
+      ],
+      "next_action": "Request a dated, attributable machine-readable export of the complete factual dataset from Ministère des Mines, de l’Énergie et de l’Eau, with its data licence and field definitions. For whole-work coverage, obtain an explicit reuse grant for this edition and any third-party components."
     },
     "r3-found-1c6a4bedef500c7b": {
       "release": "VER-85d64fcaaf11bfe2 · Édition citée · Loi n°01-004 du 27 février 2001 portant Charte pastorale du Mali ·  · edition package b04c45c4c4de",
@@ -998,7 +1026,8 @@
         "PDF p. 73 table 1 was held because too few eligible cells could be verified.",
         "PDF p. 74 table 1 was held because too few eligible cells could be verified.",
         "PDF p. 75 table 1 was held because too few eligible cells could be verified."
-      ]
+      ],
+      "next_action": "Request a dated, attributable machine-readable export of the complete factual dataset from Ministère des Mines, de l’Énergie et de l’Eau, with its data licence and field definitions. For whole-work coverage, obtain an explicit reuse grant for this edition and any third-party components."
     },
     "r3-found-23944a628996ea2e": {
       "release": "VER-3da62d36e7c65a91 · Édition citée · Code de prévoyance sociale 1999 (consolidé 2006)",
@@ -1010,24 +1039,27 @@
       "blocker_category": "Whole-work reuse unverified",
       "details": [
         "The original contains consolidation notes and editorial material. The existing reuse basis covers selected official legal text only, and the compiler's whole-work grant was not established."
-      ]
+      ],
+      "next_action": "Ask République du Mali · texte législatif ou réglementaire or the named rights holder to identify the reuse terms for this exact edition, including annexes, images and third-party material. A dated grant or separately licensed publisher edition is needed."
     },
     "r3-found-254dd3d64feab9ee": {
-      "release": "VER-5c18b3a34cd994b0 · 28 décembre 1999 · full text bcd4b5441243 · edition package 56b6cec430de",
+      "release": "VER-5c18b3a34cd994b0 · 28 décembre 1999 · full text ce7edb1bb28f · edition package 2125e8d11b34",
       "status": "partial",
       "original_check": "Original bytes match the registered SHA-256.",
       "checks": [
         "0 edition tables passed schema, row-count and checksum checks.",
-        "Independent PDF page count: 6. Indexed text appears on 6 physical pages."
+        "Independent PDF page count: 6. Indexed text appears on 6 physical pages.",
+        "4 additional searchable lines agreed across Tesseract and PP-OCR on rendered original pages."
       ],
       "next_needed": "The exact original is available. Remaining extraction, layout or attachment gaps are listed below.",
       "outcome": "partial",
       "blocker_category": "Extraction or verification",
       "details": [
-        "Scanned layout review found 6 candidate image-bearing pages, checked 0 with cropped OCR, and held 0 candidate rows. 6 pages lacked comparable positioned text, 0 candidate pages remained outside the OCR budget, and 0 groups could not be read by OCR.",
+        "Tesseract and PP-OCR checked 6 of 6 flagged scanned-text pages. 52 lines agreed, including 4 additional searchable lines. 294 detections failed the agreement or confidence check.",
         "Text disagreement on 6 original PDF pages (1–6).",
         "Raster or scanned content on 6 original PDF pages (1–6)."
-      ]
+      ],
+      "next_action": "Reconcile remaining OCR or embedded-text disagreements against the original page images or obtain an authoritative text edition."
     },
     "r3-found-33333ccd1c65c8b1": {
       "release": "VER-2351d49639748f44 · Loi d’orientation sur la santé du 22 juillet 2002, art. 2–3 · full text 311d9cf661e · edition package 98015ff23186",
@@ -1044,21 +1076,24 @@
       "details": []
     },
     "r3-found-34ec33d5e3cddffd": {
-      "release": "VER-c8d56765fe449e38 · Code des hydrocarbures 2015, art. 1, accord d’unitisation · full text 5e10295f6a2c · edition package cef5849be574",
+      "release": "VER-c8d56765fe449e38 · Code des hydrocarbures 2015, art. 1, accord d’unitisation · full text 5e10295f6a2c · edition package a75b7e1e16a6",
       "status": "partial",
       "original_check": "Original bytes match the registered SHA-256.",
       "checks": [
-        "2 edition tables passed schema, row-count and checksum checks.",
-        "Independent PDF page count: 40. Indexed text appears on 40 physical pages."
+        "3 edition tables passed schema, row-count and checksum checks.",
+        "Independent PDF page count: 40. Indexed text appears on 40 physical pages.",
+        "3,663 geometrically located PDF grid cells reconciled to original readers, including verified blanks."
       ],
       "next_needed": "The exact original is available. Remaining extraction, layout or attachment gaps are listed below.",
       "outcome": "partial",
       "blocker_category": "Extraction or verification",
       "details": [
-        "1,023 additional verified PDF table cells are available as structured records.",
+        "Independent geometry review checked 24 PDF pages and exposed 1,264 verified text cells and 2,399 structurally verified blanks across 17 admitted grids. 36 cells and 0 candidate grids were held.",
         "Vector graphics or ruled layout on 24 original PDF pages (1–2, 19–40).",
-        "Text disagreement on 5 original PDF pages (23, 31, 36, 38–39)."
-      ]
+        "Text disagreement on 5 original PDF pages (23, 31, 36, 38–39).",
+        "Unresolved discovered grid candidates on PDF pages 19–20, 23–30."
+      ],
+      "next_action": "Reconcile remaining OCR or embedded-text disagreements against the original page images or obtain an authoritative text edition. Review the unresolved table, diagram or visually formatted regions against the original pages, with cell-level verification where applicable."
     },
     "r3-found-353ab29b54bca8ba": {
       "release": "VER-52c08545a80a708b · Édition citée · Loi domaniale et foncière du Mali",
@@ -1070,7 +1105,8 @@
       "blocker_category": "Whole-work reuse unverified",
       "details": [
         "The exact gazette includes association notices alongside the registered legislation. The earlier review covers excerpts of the law. Whole-file reuse for the other material is unverified."
-      ]
+      ],
+      "next_action": "Obtain reuse clearance for the association notices in this gazette issue, or obtain and verify a separately published official edition containing only the law."
     },
     "r3-found-366d3a4ba2cf18b3": {
       "release": "VER-3647b326657e3750 · Déclaration adoptée le 7 avril 2004 · EDS 2001",
@@ -1082,49 +1118,45 @@
       "blocker_category": "Whole-work reuse unverified",
       "details": [
         "Recorded reuse scope: République du Mali, ordonnance 2026-015/PT-RM, article 14. Sélection de simples informations factuelles attribuées, rédaction MKH.."
-      ]
+      ],
+      "next_action": "Ask Haut conseil national de lutte contre le sida du Mali or the named rights holder to identify the reuse terms for this exact edition, including annexes, images and third-party material. A dated grant or separately licensed publisher edition is needed."
     },
     "r3-found-3e9bf72dfa1473b9": {
-      "release": "VER-cb226e3610fdbcb4 · Édition citée · 2024-12-13 · full text 945de7581c1d · edition package 1f6bc37df1e4",
-      "status": "partial",
+      "release": "VER-cb226e3610fdbcb4 · Édition citée · 2024-12-13 · full text 945de7581c1d · edition package 3f91d6d07eb2",
+      "status": "complete",
       "original_check": "Original bytes match the registered SHA-256.",
       "checks": [
-        "1 edition tables passed schema, row-count and checksum checks.",
-        "Independent PDF page count: 139. Indexed text appears on 139 physical pages."
+        "2 edition tables passed schema, row-count and checksum checks.",
+        "Independent PDF page count: 139. Indexed text appears on 139 physical pages.",
+        "Per-page words and ordered glyphs reconciled against Poppler, with PDF object inventory and visual layout review across 139 original pages.",
+        "All material grids visually inventoried and positionally reconciled on PDF pages 132–139.",
+        "884 geometrically located PDF grid cells reconciled to original readers, including verified blanks."
       ],
-      "next_needed": "The exact original is available. Remaining extraction, layout or attachment gaps are listed below.",
-      "outcome": "partial",
-      "blocker_category": "Extraction or verification",
+      "next_needed": "",
+      "outcome": "complete",
+      "blocker_category": null,
       "details": [
-        "447 additional verified PDF table cells are available as structured records.",
-        "PDF p. 132 table 1 was held because too few eligible cells could be verified.",
-        "PDF p. 132 table 2 was held because too few eligible cells could be verified.",
-        "PDF p. 132 table 6 was held because too few eligible cells could be verified.",
-        "PDF p. 137 table 3 was held because too few eligible cells could be verified.",
-        "PDF p. 139 table 2 was held because too few eligible cells could be verified.",
-        "PDF p. 139 table 6 was held because too few eligible cells could be verified.",
-        "PDF p. 139 table 7 was held because too few eligible cells could be verified.",
-        "PDF p. 139 table 8 was held because too few eligible cells could be verified.",
-        "Vector graphics or ruled layout on 8 original PDF pages (132–139)."
+        "The complete grid component includes 884 corroborated text cells and 0 verified blank cells, with original page and cell coordinates."
       ]
     },
     "r3-found-3f0c17df7b68f15d": {
-      "release": "VER-ee8315505f84fe0c · Statut particulier du district de Bamako, mars 2023, titre I · full text 523ccfd560 · edition package 66ff8f855b3f",
+      "release": "VER-ee8315505f84fe0c · Statut particulier du district de Bamako, mars 2023, titre I · full text 98a0600d77 · edition package ca5c8223ba5d",
       "status": "partial",
       "original_check": "Original bytes match the registered SHA-256.",
       "checks": [
         "1 edition tables passed schema, row-count and checksum checks.",
-        "Independent PDF page count: 28. Indexed text appears on 27 physical pages."
+        "Independent PDF page count: 28. Indexed text appears on 27 physical pages.",
+        "83 additional searchable lines agreed across Tesseract and PP-OCR on rendered original pages."
       ],
       "next_needed": "The exact original is available. Remaining extraction, layout or attachment gaps are listed below.",
       "outcome": "partial",
       "blocker_category": "Extraction or verification",
       "details": [
-        "14 additional verified PDF table cells are available as structured records.",
-        "Scanned layout review found 28 candidate image-bearing pages, checked 7 with cropped OCR, and held 69 candidate rows. 1 pages lacked comparable positioned text, 0 candidate pages remained outside the OCR budget, and 0 groups could not be read by OCR.",
+        "Tesseract and PP-OCR checked 7 of 7 flagged scanned-text pages. 212 lines agreed, including 83 additional searchable lines. 73 detections failed the agreement or confidence check.",
         "Raster or scanned content on 28 original PDF pages (1–28).",
         "Text disagreement on 7 original PDF pages (5, 7, 11, 13, 15–17)."
-      ]
+      ],
+      "next_action": "Reconcile remaining OCR or embedded-text disagreements against the original page images or obtain an authoritative text edition."
     },
     "r3-found-3fce00aa4b8de8be": {
       "release": "VER-2c4bc6a5118ece2d · Janvier 2017 · tome 2 · edition package 5cae16f06037",
@@ -1156,7 +1188,8 @@
         "PDF p. 68 table 1 was held because too few eligible cells could be verified.",
         "PDF p. 71 table 1 was held because too few eligible cells could be verified.",
         "PDF p. 75 table 1 was held because too few eligible cells could be verified."
-      ]
+      ],
+      "next_action": "Request a dated, attributable machine-readable export of the complete factual dataset from Commissariat à la Sécurité Alimentaire, with its data licence and field definitions. For whole-work coverage, obtain an explicit reuse grant for this edition and any third-party components."
     },
     "r3-found-4303badbfe1927e7": {
       "release": "VER-8807b33128194f94 · Diagnostic d’avril 2008 · situation 2004 · edition package b0bd1f6750a8",
@@ -1198,24 +1231,27 @@
         "PDF p. 141 table 1 was held because too few eligible cells could be verified.",
         "Scanned layout review found 22 candidate image-bearing pages, checked 0 with cropped OCR, and held 0 candidate rows. 0 pages lacked comparable positioned text, 0 candidate pages remained outside the OCR budget, and 0 groups could not be read by OCR.",
         "Component recovery held: 2 candidate cells were held under factual-only reuse terms."
-      ]
+      ],
+      "next_action": "Request a dated, attributable machine-readable export of the complete factual dataset from Assemblée régionale de Kidal, with its data licence and field definitions. For whole-work coverage, obtain an explicit reuse grant for this edition and any third-party components."
     },
     "r3-found-46d04b3166281bdc": {
-      "release": "VER-60b71956976ef4d9 · Loi n°2016-005, art. 1, accessibilité · full text 12e34799e425 · edition package 1f4f2fc9a90b",
+      "release": "VER-60b71956976ef4d9 · Loi n°2016-005, art. 1, accessibilité · full text 39a92f444055 · edition package 95cca26483b0",
       "status": "partial",
       "original_check": "Original bytes match the registered SHA-256.",
       "checks": [
         "0 edition tables passed schema, row-count and checksum checks.",
-        "Independent PDF page count: 11. Indexed text appears on 11 physical pages."
+        "Independent PDF page count: 11. Indexed text appears on 11 physical pages.",
+        "59 additional searchable lines agreed across Tesseract and PP-OCR on rendered original pages."
       ],
       "next_needed": "The exact original is available. Remaining extraction, layout or attachment gaps are listed below.",
       "outcome": "partial",
       "blocker_category": "Extraction or verification",
       "details": [
-        "Scanned layout review found 11 candidate image-bearing pages, checked 0 with cropped OCR, and held 0 candidate rows. 0 pages lacked comparable positioned text, 0 candidate pages remained outside the OCR budget, and 0 groups could not be read by OCR.",
+        "Tesseract and PP-OCR checked 5 of 5 flagged scanned-text pages. 135 lines agreed, including 59 additional searchable lines. 46 detections failed the agreement or confidence check.",
         "Raster or scanned content on 11 original PDF pages (1–11).",
         "Text disagreement on 5 original PDF pages (4–5, 9–11)."
-      ]
+      ],
+      "next_action": "Reconcile remaining OCR or embedded-text disagreements against the original page images or obtain an authoritative text edition."
     },
     "r3-found-4b8b30cbea28dc70": {
       "release": "VER-20d66b9964c6eeae · Rapport provisoire, décembre 2010 · edition package 97935cb341dc",
@@ -1336,54 +1372,57 @@
         "PDF p. 102 table 1 was held because too few eligible cells could be verified.",
         "PDF grid detection stopped at page 103 of 113.",
         "Scanned layout review found 16 candidate image-bearing pages, checked 0 with cropped OCR, and held 0 candidate rows. 2 pages lacked comparable positioned text, 0 candidate pages remained outside the OCR budget, and 0 groups could not be read by OCR."
-      ]
+      ],
+      "next_action": "Request a dated, attributable machine-readable export of the complete factual dataset from Assemblée régionale de Koulikoro, with its data licence and field definitions. For whole-work coverage, obtain an explicit reuse grant for this edition and any third-party components."
     },
     "r3-found-56678bbf19e690ef": {
-      "release": "VER-32305c6099ccdc22 · Édition citée · Code des personnes et de la famille 2011 · full text 823ebde5729c · edition package 954d1be48ccd",
-      "status": "partial",
+      "release": "VER-32305c6099ccdc22 · Édition citée · Code des personnes et de la famille 2011 · full text 823ebde5729c · edition package 47e9d36a92b9",
+      "status": "complete",
       "original_check": "Original bytes match the registered SHA-256.",
       "checks": [
         "0 edition tables passed schema, row-count and checksum checks.",
-        "Independent PDF page count: 225. Indexed text appears on 225 physical pages."
+        "Independent PDF page count: 225. Indexed text appears on 225 physical pages.",
+        "Per-page words and ordered glyphs reconciled against Poppler, with PDF object inventory and visual layout review across 225 original pages.",
+        "Visual review found only non-content design elements on PDF pages 2, 6–7, 10–13, 16, 21, 39, 48–49, 51, 59, 62, 70–71, 73–77, 79, 87–88, 92, 97, 102–103, 106–107, 110, 112–114, 118–121, 134–137, 144–145, 147, 149, 152–153, 157, 159, 164–165, 181–183, 185, 188, 192–193, 197, 204–206, 208–209, 212, 215, 218."
       ],
-      "next_needed": "The exact original is available. Remaining extraction, layout or attachment gaps are listed below.",
-      "outcome": "partial",
-      "blocker_category": "Extraction or verification",
-      "details": [
-        "Vector graphics or ruled layout on 69 original PDF pages (2, 6–7, 10–13, 16, 21, 39, 48–49, 51, 59, 62, 70–71, 73–77, 79, 87–88, 92, 97, 102–103, 106–107, 110, 112–114, 118–121, 134–137, 144–145, 147, 149, 152–153, 157, 159, 164–165, 181–183, 185, 188, 192–193, 197, 204–206, 208–209, 212, 215, 218)."
-      ]
+      "next_needed": "",
+      "outcome": "complete",
+      "blocker_category": null,
+      "details": []
     },
     "r3-found-5b47e3790b3dbae1": {
-      "release": "VER-ce27168f97355f2d · Édition citée · Code des obligations 1987 · full text 7daea0a2c7ab · edition package da8a330ee331",
-      "status": "partial",
+      "release": "VER-ce27168f97355f2d · Édition citée · Code des obligations 1987 · full text 7daea0a2c7ab · edition package 827f85812ccb",
+      "status": "complete",
       "original_check": "Original bytes match the registered SHA-256.",
       "checks": [
         "0 edition tables passed schema, row-count and checksum checks.",
-        "Independent PDF page count: 31. Indexed text appears on 31 physical pages."
+        "Independent PDF page count: 31. Indexed text appears on 31 physical pages.",
+        "Per-page words and ordered glyphs reconciled against Poppler, with PDF object inventory and visual layout review across 31 original pages.",
+        "Visual review found only non-content design elements on PDF pages 1–31."
       ],
-      "next_needed": "The exact original is available. Remaining extraction, layout or attachment gaps are listed below.",
-      "outcome": "partial",
-      "blocker_category": "Extraction or verification",
-      "details": [
-        "Vector graphics or ruled layout on 31 original PDF pages (1–31)."
-      ]
+      "next_needed": "",
+      "outcome": "complete",
+      "blocker_category": null,
+      "details": []
     },
     "r3-found-5ce9e012b1922e81": {
-      "release": "VER-ff508605e9b03913 · Édition citée · Loi n°2023-004 du 13 mars 2023 portant Code des collectivités terri · edition package d705946af8bd",
+      "release": "VER-ff508605e9b03913 · Édition citée · Loi n°2023-004 du 13 mars 2023 portant Code des collectivités terri · edition package cf3acc8e6827",
       "status": "partial",
       "original_check": "Original bytes match the registered SHA-256.",
       "checks": [
         "0 edition tables passed schema, row-count and checksum checks.",
-        "Independent PDF page count: 45. Indexed text appears on 44 physical pages."
+        "Independent PDF page count: 45. Indexed text appears on 44 physical pages.",
+        "424 additional searchable lines agreed across Tesseract and PP-OCR on rendered original pages."
       ],
       "next_needed": "The exact original is available. Remaining extraction, layout or attachment gaps are listed below.",
       "outcome": "partial",
       "blocker_category": "Extraction or verification",
       "details": [
-        "Scanned layout review found 45 candidate image-bearing pages, checked 0 with cropped OCR, and held 0 candidate rows. 1 pages lacked comparable positioned text, 0 candidate pages remained outside the OCR budget, and 0 groups could not be read by OCR.",
+        "Tesseract and PP-OCR checked 25 of 25 flagged scanned-text pages. 673 lines agreed, including 424 additional searchable lines. 252 detections failed the agreement or confidence check.",
         "Text disagreement on 25 original PDF pages (1, 4, 6–8, 10–12, 15–17, 19–22, 24, 27, 31, 34, 37–38, 41–44).",
         "Raster or scanned content on 45 original PDF pages (1–45)."
-      ]
+      ],
+      "next_action": "Reconcile remaining OCR or embedded-text disagreements against the original page images or obtain an authoritative text edition."
     },
     "r3-found-6a1282fd94b96181": {
       "release": "VER-e31cff2cc4170e9b · Édition citée · Loi n°2022-019 du 24 juin 2022 portant loi électorale · full text c · edition package 4d8acc1ca120",
@@ -1423,7 +1462,8 @@
       "blocker_category": "Whole-work reuse unverified",
       "details": [
         "The checksum-matched gazette was recovered from the official host without the www prefix. The issue also contains association notices outside the reviewed official text. Whole-file reuse for those materials was not established."
-      ]
+      ],
+      "next_action": "Obtain reuse clearance for the association notices in this gazette issue, or obtain and verify a separately published official edition containing only the law."
     },
     "r3-found-7365687306548568": {
       "release": "VER-cebc93fa4e65562a · Édition citée · Code du travail 1992 (consolidé 2019)",
@@ -1435,24 +1475,26 @@
       "blocker_category": "Whole-work reuse unverified",
       "details": [
         "The recovered consolidated text identifies Droit-Afrique as its compiler. The official text exemption covers the law. No whole-file grant was verified for the consolidated editorial additions."
-      ]
+      ],
+      "next_action": "Request a whole-file grant from Droit-Afrique for its consolidated edition, including its editorial additions, or obtain the exact official unannotated edition as a separate release."
     },
     "r3-found-74de67b40cbad60e": {
-      "release": "VER-8fec69393dfb7310 · Édition citée · Code de la navigation et des transports sur les voies navigables 20 · edition package b42d71764247",
+      "release": "VER-8fec69393dfb7310 · Édition citée · Code de la navigation et des transports sur les voies navigables 20 · edition package 722b45446dd0",
       "status": "partial",
       "original_check": "Original bytes match the registered SHA-256.",
       "checks": [
-        "3 edition tables passed schema, row-count and checksum checks.",
-        "Independent PDF page count: 44. Indexed text appears on 44 physical pages."
+        "4 edition tables passed schema, row-count and checksum checks.",
+        "Independent PDF page count: 44. Indexed text appears on 44 physical pages.",
+        "2,643 geometrically located PDF grid cells reconciled to original readers, including verified blanks."
       ],
       "next_needed": "The exact original is available. Remaining extraction, layout or attachment gaps are listed below.",
       "outcome": "partial",
       "blocker_category": "Extraction or verification",
       "details": [
-        "1,522 additional verified PDF table cells are available as structured records.",
-        "PDF p. 1 table 1 was held because too few eligible cells could be verified.",
+        "Independent geometry review checked 19 PDF pages and exposed 1,926 verified text cells and 717 structurally verified blanks across 25 admitted grids. 0 cells and 0 candidate grids were held.",
         "Vector graphics or ruled layout on 19 original PDF pages (1–2, 22, 27–32, 35–44)."
-      ]
+      ],
+      "next_action": "Review the unresolved table, diagram or visually formatted regions against the original pages, with cell-level verification where applicable."
     },
     "r3-found-8284439dc10872b3": {
       "release": "VER-a152daba168ea882 · Rapport provisoire final 2009 · recensement 1998 · edition package 7cbfe783169e",
@@ -1495,7 +1537,8 @@
         "PDF p. 237 table 1 was held because too few eligible cells could be verified.",
         "Scanned layout review found 23 candidate image-bearing pages, checked 0 with cropped OCR, and held 0 candidate rows. 0 pages lacked comparable positioned text, 0 candidate pages remained outside the OCR budget, and 0 groups could not be read by OCR.",
         "Component recovery held: 17 candidate cells were held under factual-only reuse terms."
-      ]
+      ],
+      "next_action": "Request a dated, attributable machine-readable export of the complete factual dataset from Assemblée régionale de Kayes, with its data licence and field definitions. For whole-work coverage, obtain an explicit reuse grant for this edition and any third-party components."
     },
     "r3-found-8339050b54634150": {
       "release": "VER-291af0ba29dcf13f · Avril 2011 · scénario aménagé 2035 · edition package 00db3c59fe99",
@@ -1753,7 +1796,8 @@
         "PDF grid detection stopped at page 247 of 351.",
         "Scanned layout review found 63 candidate image-bearing pages, checked 9 with cropped OCR, and held 82 candidate rows. 0 pages lacked comparable positioned text, 0 candidate pages remained outside the OCR budget, and 0 groups could not be read by OCR.",
         "Component recovery held: 9 candidate cells were held under factual-only reuse terms."
-      ]
+      ],
+      "next_action": "Request a dated, attributable machine-readable export of the complete factual dataset from Assemblée régionale de Sikasso, with its data licence and field definitions. For whole-work coverage, obtain an explicit reuse grant for this edition and any third-party components."
     },
     "r3-found-835c23c59c6fb4f1": {
       "release": "VER-208f1c3d04d8802c · 18 janvier 2012 · budget 2010",
@@ -1765,7 +1809,8 @@
       "blocker_category": "Whole-work reuse unverified",
       "details": [
         "Recorded reuse scope: République du Mali, ordonnance 2026-015/PT-RM, article 14. Sélection de simples informations factuelles attribuées, rédaction MKH.."
-      ]
+      ],
+      "next_action": "Ask Ministère de l’Équipement et des Transports du Mali or the named rights holder to identify the reuse terms for this exact edition, including annexes, images and third-party material. A dated grant or separately licensed publisher edition is needed."
     },
     "r3-found-840a786421468f35": {
       "release": "VER-a0bf826fc3556647 · Périodes 2009–2011 et 2013–2017",
@@ -1784,7 +1829,8 @@
         "PDF p. 28 table 1 was held because too few eligible cells could be verified.",
         "PDF p. 36 table 1 was held because too few eligible cells could be verified.",
         "PDF grid detection stopped at page 51 of 139."
-      ]
+      ],
+      "next_action": "Ask République du Mali · CREDD or the named rights holder to identify the reuse terms for this exact edition, including annexes, images and third-party material. A dated grant or separately licensed publisher edition is needed."
     },
     "r3-found-94c37b5e6b63c89b": {
       "release": "VER-d67ab430aff05a97 · Édition citée · Constitutions de la République du Mali · full text 00c8575ddfa1 · edition package 6dcc3ca99726",
@@ -1801,20 +1847,23 @@
       "details": []
     },
     "r3-found-96cd2270b2e009e5": {
-      "release": "VER-3904af4f71446981 · Édition citée · Ordonnance n°00-019/P-RM du 15 mars 2000 portant organisation du se · edition package 435fcda31c7d",
+      "release": "VER-3904af4f71446981 · Édition citée · Ordonnance n°00-019/P-RM du 15 mars 2000 portant organisation du se · edition package 7bc92766c438",
       "status": "partial",
       "original_check": "Original bytes match the registered SHA-256.",
       "checks": [
-        "2 edition tables passed schema, row-count and checksum checks.",
-        "Independent PDF page count: 74. Indexed text appears on 74 physical pages."
+        "3 edition tables passed schema, row-count and checksum checks.",
+        "Independent PDF page count: 74. Indexed text appears on 74 physical pages.",
+        "1,808 geometrically located PDF grid cells reconciled to original readers, including verified blanks."
       ],
       "next_needed": "The exact original is available. Remaining extraction, layout or attachment gaps are listed below.",
       "outcome": "partial",
       "blocker_category": "Extraction or verification",
       "details": [
-        "460 additional verified PDF table cells are available as structured records.",
-        "Vector graphics or ruled layout on 10 original PDF pages (46, 49–52, 55–57, 67–68)."
-      ]
+        "Independent geometry review checked 10 PDF pages and exposed 1,045 verified text cells and 763 structurally verified blanks across 16 admitted grids. 1 cells and 0 candidate grids were held.",
+        "Vector graphics or ruled layout on 10 original PDF pages (46, 49–52, 55–57, 67–68).",
+        "Unresolved discovered grid candidates on PDF pages 49."
+      ],
+      "next_action": "Review the unresolved table, diagram or visually formatted regions against the original pages, with cell-level verification where applicable."
     },
     "r3-found-973d231730dda450": {
       "release": "VER-3ff50208f6fc1f5f · Mai 2013 · situation 2012",
@@ -1826,7 +1875,8 @@
       "blocker_category": "Whole-work reuse unverified",
       "details": [
         "Recorded reuse scope: République du Mali, ordonnance 2026-015/PT-RM, article 14. Sélection de simples informations factuelles attribuées, rédaction MKH.."
-      ]
+      ],
+      "next_action": "Ask République du Mali · ministère chargé de la Solidarité or the named rights holder to identify the reuse terms for this exact edition, including annexes, images and third-party material. A dated grant or separately licensed publisher edition is needed."
     },
     "r3-found-9bd1ca2e493921dd": {
       "release": "VER-10c2b35a10efae77 · Décembre 2011 · edition package 314344182f94",
@@ -1842,7 +1892,8 @@
         "Recorded reuse scope: République du Mali, ordonnance 2026-015/PT-RM, article 14. Sélection de simples informations factuelles attribuées, rédaction MKH. Extracted numerical cells and short factual field labels with attribution..",
         "424 additional verified PDF table cells are available as structured records.",
         "PDF p. 3 table 1 was held because too few eligible cells could be verified."
-      ]
+      ],
+      "next_action": "Request a dated, attributable machine-readable export of the complete factual dataset from Ministère de l’Élevage et de la Pêche, with its data licence and field definitions. For whole-work coverage, obtain an explicit reuse grant for this edition and any third-party components."
     },
     "r3-found-a5aebc2bd64e7e4f": {
       "release": "VER-33a4a0aafc4dd790 · Édition citée · Loi n°2025-038 du 15 août 2025 portant loi organique relative aux lois de finances",
@@ -1854,7 +1905,8 @@
       "blocker_category": "Whole-work reuse unverified",
       "details": [
         "The exact gazette includes association notices alongside the registered legislation. A separately catalogued exact official law is available, but its permission does not establish reuse of this full issue."
-      ]
+      ],
+      "next_action": "Obtain reuse clearance for the association notices in this gazette issue, or obtain and verify a separately published official edition containing only the law."
     },
     "r3-found-afbe3642eaedcee6": {
       "release": "VER-791f0c7e0903d6cb · Septembre 2022 · révision de décembre 2022",
@@ -1868,7 +1920,8 @@
         "Registered SHA-256: f1d1b68e64e2bf188f21364f3580423b2f23c6a26d221af5fcb10d03b0cb1a7b.",
         "HTTP 200 returned 133,771 bytes with SHA-256 11a94b347e1bda399baf5857861a1764a2620511c7228f4c518a2556d82d0364.",
         "Retrieval attempt: HTTP 404."
-      ]
+      ],
+      "next_action": "Ask Commune urbaine de Ségou for the archived edition or snapshot with SHA-256 f1d1b68e64e2bf188f21364f3580423b2f23c6a26d221af5fcb10d03b0cb1a7b. If the publisher can supply only a revised release, register it as a new edition with its own date and checksum."
     },
     "r3-found-bc97eeb8a778460e": {
       "release": "VER-d8832121606757f5 · Planification 2009–2013",
@@ -1885,7 +1938,8 @@
         "PDF p. 17 table 2 was held because too few eligible cells could be verified.",
         "PDF p. 18 table 1 was held because too few eligible cells could be verified.",
         "PDF p. 19 table 1 was held because too few eligible cells could be verified."
-      ]
+      ],
+      "next_action": "Ask Ministère de l’Agriculture du Mali or the named rights holder to identify the reuse terms for this exact edition, including annexes, images and third-party material. A dated grant or separately licensed publisher edition is needed."
     },
     "r3-found-bf0094ed0855e7a9": {
       "release": "VER-a8fc326e16b5e72c · Enquête auprès des ménages de 2004",
@@ -1897,7 +1951,8 @@
       "blocker_category": "Whole-work reuse unverified",
       "details": [
         "Recorded reuse scope: République du Mali, ordonnance 2026-015/PT-RM, article 14. Sélection de simples informations factuelles attribuées, rédaction MKH.."
-      ]
+      ],
+      "next_action": "Ask Ministère de l’Enseignement supérieur et de la Recherche scientifique or the named rights holder to identify the reuse terms for this exact edition, including annexes, images and third-party material. A dated grant or separately licensed publisher edition is needed."
     },
     "r3-found-c8a57289b0d5447e": {
       "release": "VER-f25078af1ca6c47d · RGPH 2009 et période intercensitaire 1998–2009",
@@ -1912,7 +1967,8 @@
         "PDF p. 3 table 1 was held because too few eligible cells could be verified.",
         "PDF p. 4 table 1 was held because too few eligible cells could be verified.",
         "PDF p. 5 table 1 was held because too few eligible cells could be verified."
-      ]
+      ],
+      "next_action": "Ask Ministère de l’Environnement et de l’Assainissement / AEDD or the named rights holder to identify the reuse terms for this exact edition, including annexes, images and third-party material. A dated grant or separately licensed publisher edition is needed."
     },
     "r3-found-cbbc833a453f94d6": {
       "release": "VER-12dd603b945d33f6 · Édition citée · Code de procédure civile, commerciale et sociale 1999 (consolidé 2009)",
@@ -1924,7 +1980,8 @@
       "blocker_category": "Whole-work reuse unverified",
       "details": [
         "The original contains consolidation notes and editorial material. The existing reuse basis covers selected official legal text only, and the compiler's whole-work grant was not established."
-      ]
+      ],
+      "next_action": "Ask République du Mali · texte législatif ou réglementaire or the named rights holder to identify the reuse terms for this exact edition, including annexes, images and third-party material. A dated grant or separately licensed publisher edition is needed."
     },
     "r3-found-cc659ab5f30e387f": {
       "release": "VER-494cb94bdcb7748a · Années scolaires 2002/03 à 2005/06",
@@ -1936,7 +1993,8 @@
       "blocker_category": "Whole-work reuse unverified",
       "details": [
         "Recorded reuse scope: République du Mali, ordonnance 2026-015/PT-RM, article 14. Sélection de simples informations factuelles attribuées, rédaction MKH.."
-      ]
+      ],
+      "next_action": "Ask Ministère de l’Éducation du Mali or the named rights holder to identify the reuse terms for this exact edition, including annexes, images and third-party material. A dated grant or separately licensed publisher edition is needed."
     },
     "r3-found-cdc372946c7570fd": {
       "release": "VER-3aa825e8b449e8e2 · Édition citée · Code de l'artisanat 1995 · full text 910bb870aedd · edition package dbd7bd6948ea",
@@ -1953,20 +2011,20 @@
       "details": []
     },
     "r3-found-d11a5a2f1dda0ce2": {
-      "release": "VER-299bfb0d717a7724 · Édition citée · Loi déterminant les principes de gestion de la pêche et de l’aquacu · edition package dc8b44c1cf16",
-      "status": "partial",
+      "release": "VER-299bfb0d717a7724 · Édition citée · Loi déterminant les principes de gestion de la pêche et de l’aquacu · edition package 3ec465a7370c",
+      "status": "complete",
       "original_check": "Original bytes match the registered SHA-256.",
       "checks": [
-        "0 edition tables passed schema, row-count and checksum checks.",
-        "Independent PDF page count: 17. Indexed text appears on 17 physical pages."
+        "1 edition tables passed schema, row-count and checksum checks.",
+        "Independent PDF page count: 17. Indexed text appears on 17 physical pages.",
+        "Per-page words and ordered glyphs reconciled against Poppler, with PDF object inventory and visual layout review across 17 original pages.",
+        "Visual review found only non-content design elements on PDF pages 1.",
+        "1 PDF text markups checked against both original PDF object readers."
       ],
-      "next_needed": "The exact original is available. Remaining extraction, layout or attachment gaps are listed below.",
-      "outcome": "partial",
-      "blocker_category": "Extraction or verification",
-      "details": [
-        "Vector graphics or ruled layout on 1 original PDF pages (1).",
-        "Annotations on 1 original PDF pages (1)."
-      ]
+      "next_needed": "",
+      "outcome": "complete",
+      "blocker_category": null,
+      "details": []
     },
     "r3-found-d7c5d48a82d1199a": {
       "release": "VER-87688308b06cfbda · Périmètre décrit par le PDESC communal · edition package dae8f943e1cf",
@@ -1982,7 +2040,8 @@
         "Recorded reuse scope: République du Mali, ordonnance 2026-015/PT-RM, article 14. Sélection de simples informations factuelles attribuées, rédaction MKH. Extracted numerical cells and short factual field labels with attribution..",
         "939 additional verified PDF table cells are available as structured records.",
         "PDF p. 4 table 1 was held because too few eligible cells could be verified."
-      ]
+      ],
+      "next_action": "Request a dated, attributable machine-readable export of the complete factual dataset from Agence de développement régional de Mopti / commune rurale de Pèl-Maoudé, with its data licence and field definitions. For whole-work coverage, obtain an explicit reuse grant for this edition and any third-party components."
     },
     "r3-found-eb6d3f152d7ccb15": {
       "release": "VER-9b5e560d3e583f2f · Août 2024 · PDESC régional 2024–2028 · edition package 856b52ce8965",
@@ -2029,7 +2088,8 @@
         "PDF p. 94 table 1 was held because too few eligible cells could be verified.",
         "Scanned layout review found 12 candidate image-bearing pages, checked 0 with cropped OCR, and held 0 candidate rows. 0 pages lacked comparable positioned text, 0 candidate pages remained outside the OCR budget, and 0 groups could not be read by OCR.",
         "Component recovery held: 22 candidate cells were held under factual-only reuse terms."
-      ]
+      ],
+      "next_action": "Request a dated, attributable machine-readable export of the complete factual dataset from Conseil régional de Tombouctou, with its data licence and field definitions. For whole-work coverage, obtain an explicit reuse grant for this edition and any third-party components."
     },
     "r3-found-ec9a007b5f076e81": {
       "release": "VER-5f22ddfc5ba82441 · Juin 2015 · edition package 4dc105407a32",
@@ -2045,7 +2105,8 @@
         "Recorded reuse scope: République du Mali, ordonnance 2026-015/PT-RM, article 14. Sélection de simples informations factuelles attribuées, rédaction MKH. Extracted numerical cells and short factual field labels with attribution..",
         "45 additional verified PDF table cells are available as structured records.",
         "PDF p. 3 table 1 was held because too few eligible cells could be verified."
-      ]
+      ],
+      "next_action": "Request a dated, attributable machine-readable export of the complete factual dataset from Ministère de la Solidarité, de l’Action humanitaire et de la Reconstruction du Nord, with its data licence and field definitions. For whole-work coverage, obtain an explicit reuse grant for this edition and any third-party components."
     },
     "r3-found-f329e7601da6087c": {
       "release": "VER-7c1e4affc2d5cbcd · Janvier 2008 · edition package 5e220a053fe6",
@@ -2103,7 +2164,8 @@
         "PDF p. 165 table 1 was held because too few eligible cells could be verified.",
         "Scanned layout review found 15 candidate image-bearing pages, checked 0 with cropped OCR, and held 0 candidate rows. 0 pages lacked comparable positioned text, 0 candidate pages remained outside the OCR budget, and 0 groups could not be read by OCR.",
         "Component recovery held: 22 candidate cells were held under factual-only reuse terms."
-      ]
+      ],
+      "next_action": "Request a dated, attributable machine-readable export of the complete factual dataset from Assemblée régionale de Gao, with its data licence and field definitions. For whole-work coverage, obtain an explicit reuse grant for this edition and any third-party components."
     },
     "r3-found-f4454d6254d997e5": {
       "release": "VER-60865ef45bd98adf · Schéma de décembre 2010 · référence 2009",
@@ -2215,7 +2277,8 @@
         "PDF p. 101 table 1 was held because too few eligible cells could be verified.",
         "PDF p. 102 table 1 was held because too few eligible cells could be verified.",
         "PDF grid detection stopped at page 103 of 107."
-      ]
+      ],
+      "next_action": "Ask Assemblée régionale de Ségou or the named rights holder to identify the reuse terms for this exact edition, including annexes, images and third-party material. A dated grant or separately licensed publisher edition is needed."
     },
     "r3-found-f615f1be28316964": {
       "release": "VER-0410a39835ad3209 · Édition citée · Code de l'aviation civile 2011 · full text 4fc9f240b841 · edition package ace96aec9d87",
@@ -2270,41 +2333,46 @@
       "details": [
         "Registered SHA-256: 5b643fdb627a86fbbcd49a9234bf0891078ba31db6f882630b2ab9366f9045e6.",
         "HTTP 200 returned 145,188 bytes with SHA-256 768f3be43626dc59e34a48d2ea7f7ddb9fd4509aaf932df7296d65bc9cdf92c0."
-      ]
+      ],
+      "next_action": "Ask Primature du Mali for the archived edition or snapshot with SHA-256 5b643fdb627a86fbbcd49a9234bf0891078ba31db6f882630b2ab9366f9045e6. If the publisher can supply only a revised release, register it as a new edition with its own date and checksum."
     },
     "r3-hno": {
-      "release": "REL-4d9f0a805dbd4836 · 2026 humanitarian planning exercise · edition package 2709d41a582a",
+      "release": "REL-4d9f0a805dbd4836 · 2026 humanitarian planning exercise · edition package 73ea7c8be1c6",
       "status": "partial",
       "original_check": "Original bytes match the registered SHA-256.",
       "checks": [
-        "16 edition tables passed schema, row-count and checksum checks.",
-        "Workbook reconciled: 8 sheets checked against original row and column coordinates and populated values; 1 object inventories and 2,377 workbook or worksheet metadata nodes checked."
+        "17 edition tables passed schema, row-count and checksum checks.",
+        "Workbook reconciled: 8 sheets checked against original row and column coordinates and populated values; 1 object inventories and 2,377 workbook or worksheet metadata nodes checked. 1,130 missing or errored formula caches matched to their original cells."
       ],
       "next_needed": "The exact original is available. Remaining extraction, layout or attachment gaps are listed below.",
       "outcome": "partial",
       "blocker_category": "Extraction or verification",
       "details": [
-        "The original workbook has 997 formulas without a cached value and 133 with an error cache. The edition preserves the formulas and the 243 usable publisher caches."
-      ]
+        "The original workbook has 997 formulas without a cached value and 133 with an error cache. The edition preserves the formulas and the 243 usable publisher caches.",
+        "Original Excel error caches: #DIV/0! (6), #N/A (46), #REF! (8), #VALUE! (73)."
+      ],
+      "next_action": "Ask OCHA · Mali for a corrected or recalculated publisher workbook with usable cached results. The formula-cache issues component identifies each affected worksheet and cell."
     },
     "r3-instat": {
-      "release": "REL-4b466a956efae5af · Annuaire 2024 publié en avril 2026 · résultats du RGPH5 de 2022 · full text 97fa2c1 · edition package f98d3c94ae06",
+      "release": "REL-4b466a956efae5af · Annuaire 2024 publié en avril 2026 · résultats du RGPH5 de 2022 · full text 97fa2c1 · edition package 70f5c3b6f9da",
       "status": "partial",
       "original_check": "Original bytes match the registered SHA-256.",
       "checks": [
-        "25 edition tables passed schema, row-count and checksum checks.",
-        "Independent PDF page count: 115. Indexed text appears on 115 physical pages."
+        "26 edition tables passed schema, row-count and checksum checks.",
+        "Independent PDF page count: 115. Indexed text appears on 115 physical pages.",
+        "10,610 geometrically located PDF grid cells reconciled to original readers, including verified blanks."
       ],
       "next_needed": "The exact original is available. Remaining extraction, layout or attachment gaps are listed below.",
       "outcome": "partial",
       "blocker_category": "Extraction or verification",
       "details": [
-        "6,196 additional verified PDF table cells are available as structured records.",
-        "Scanned layout review found 1 candidate image-bearing pages, checked 0 with cropped OCR, and held 0 candidate rows. 0 pages lacked comparable positioned text, 0 candidate pages remained outside the OCR budget, and 0 groups could not be read by OCR.",
+        "Independent geometry review checked 114 PDF pages and exposed 9,167 verified text cells and 1,443 structurally verified blanks across 110 admitted grids. 1 cells and 0 candidate grids were held.",
         "Raster or scanned content on 1 original PDF pages (1).",
         "Vector graphics or ruled layout on 115 original PDF pages (1–115).",
-        "Text disagreement on 2 original PDF pages (2, 96)."
-      ]
+        "Text disagreement on 2 original PDF pages (2, 96).",
+        "Unresolved discovered grid candidates on PDF pages 40."
+      ],
+      "next_action": "Reconcile remaining OCR or embedded-text disagreements against the original page images or obtain an authoritative text edition. Review the unresolved table, diagram or visually formatted regions against the original pages, with cell-level verification where applicable."
     },
     "r3-master-3770d6349af046cd": {
       "release": "REL-f644a993132579ba · SISE 2019–2023 · édition de novembre 2024 · edition package c621c29c7891",
@@ -2325,24 +2393,27 @@
         "PDF p. 65 table 1 was held because too few eligible cells could be verified.",
         "PDF p. 66 table 1 was held because too few eligible cells could be verified.",
         "Scanned layout review found 1 candidate image-bearing pages, checked 0 with cropped OCR, and held 0 candidate rows. 0 pages lacked comparable positioned text, 0 candidate pages remained outside the OCR budget, and 0 groups could not be read by OCR."
-      ]
+      ],
+      "next_action": "Request a dated, attributable machine-readable export of the complete factual dataset from Institut national de la statistique du Mali, with its data licence and field definitions. For whole-work coverage, obtain an explicit reuse grant for this edition and any third-party components."
     },
     "r3-master-6bc1e9c7ada5747f": {
-      "release": "REL-08dc8184da516fe8 · Loi organique 2025-038 relative aux lois de finances · full text 6703eab88407 · edition package 6d1d0902a819",
+      "release": "REL-08dc8184da516fe8 · Loi organique 2025-038 relative aux lois de finances · full text 715b0f8ac334 · edition package 8c92563c0eff",
       "status": "partial",
       "original_check": "Original bytes match the registered SHA-256.",
       "checks": [
         "0 edition tables passed schema, row-count and checksum checks.",
-        "Independent PDF page count: 26. Indexed text appears on 26 physical pages."
+        "Independent PDF page count: 26. Indexed text appears on 26 physical pages.",
+        "98 additional searchable lines agreed across Tesseract and PP-OCR on rendered original pages."
       ],
       "next_needed": "The exact original is available. Remaining extraction, layout or attachment gaps are listed below.",
       "outcome": "partial",
       "blocker_category": "Extraction or verification",
       "details": [
-        "Scanned layout review found 26 candidate image-bearing pages, checked 0 with cropped OCR, and held 0 candidate rows. 0 pages lacked comparable positioned text, 0 candidate pages remained outside the OCR budget, and 0 groups could not be read by OCR.",
+        "Tesseract and PP-OCR checked 7 of 7 flagged scanned-text pages. 179 lines agreed, including 98 additional searchable lines. 41 detections failed the agreement or confidence check.",
         "Raster or scanned content on 26 original PDF pages (1–26).",
         "Text disagreement on 7 original PDF pages (3, 6, 11, 14, 17, 19, 21)."
-      ]
+      ],
+      "next_action": "Reconcile remaining OCR or embedded-text disagreements against the original page images or obtain an authoritative text edition."
     },
     "r3-master-6df413389ac1951f": {
       "release": "REL-8fea4645067ffe5f · Rapport thématique, novembre 2024 · RGUE 2021 · edition package 09a8d4026a0b",
@@ -2357,7 +2428,8 @@
       "details": [
         "Recorded reuse scope: Source: Institut national de la statistique du Mali. Numeric tables and their field labels adapted under the INSTAT Open Data Licence. Attribution to INSTAT..",
         "Scanned layout review found 2 candidate image-bearing pages, checked 0 with cropped OCR, and held 0 candidate rows. 0 pages lacked comparable positioned text, 0 candidate pages remained outside the OCR budget, and 0 groups could not be read by OCR."
-      ]
+      ],
+      "next_action": "Request a dated, attributable machine-readable export of the complete factual dataset from INSTAT Mali, with its data licence and field definitions. For whole-work coverage, obtain an explicit reuse grant for this edition and any third-party components."
     },
     "r3-master-89021c10e0ae50bd": {
       "release": "REL-04e7cd48eb482bd3 · Enquête 2007 · full text df52796cee75",
@@ -2370,7 +2442,8 @@
       "details": [
         "Registered SHA-256: ac9c60ffdb417aa5367ba5ecf4935b0a20b26f641ce459da5ad2b3bfea13daa1.",
         "HTTP 200 returned 70,931 bytes with SHA-256 9200809d1c242f7ec67b7a3a1d9fa1697a2bf0323a60b10ce257131f23d6fd1e."
-      ]
+      ],
+      "next_action": "Ask DNSI · catalogue de l’INSTAT for the archived edition or snapshot with SHA-256 ac9c60ffdb417aa5367ba5ecf4935b0a20b26f641ce459da5ad2b3bfea13daa1. If the publisher can supply only a revised release, register it as a new edition with its own date and checksum."
     },
     "r3-master-9846fa28dfb57e8c": {
       "release": "REL-2befe33d5b85585c · Données rapportées au 17 octobre 2024",
@@ -2382,7 +2455,8 @@
       "blocker_category": "Whole-work reuse unverified",
       "details": [
         "WHO's document licence is CC BY-NC-SA 3.0 IGO and the original sets separate terms for third-party maps, tables and illustrations. This edition has a verified attributable factual adaptation only."
-      ]
+      ],
+      "next_action": "Ask WHO for the dated underlying HeRAMS data and its reuse terms. To publish the full edition, clear the third-party maps, tables and illustrations under the applicable terms."
     },
     "r3-micro": {
       "release": "REL-23ba6fbc33e2b300 · EHCVM2, série 2021 · full text a6a665630529",
@@ -2395,7 +2469,8 @@
       "details": [
         "Registered SHA-256: 58b7f260a757fc0dbdd9c82c8718919d15cb45cd8eaaec5c42a95302ccf62119.",
         "HTTP 200 returned 68,062 bytes with SHA-256 8e49490ead69d905da702d4231b320f8c5d3868fcd892fe95a1f24d38f8594bb."
-      ]
+      ],
+      "next_action": "Ask Institut national de la statistique du Mali for the archived edition or snapshot with SHA-256 58b7f260a757fc0dbdd9c82c8718919d15cb45cd8eaaec5c42a95302ccf62119. If the publisher can supply only a revised release, register it as a new edition with its own date and checksum."
     },
     "r3-r2-150df27f5a0f1569": {
       "release": "R2V-39938889ddf0957f · SIPA 2019–2023 · édition de janvier 2025 · edition package 666e7a105a29",
@@ -2413,7 +2488,8 @@
         "PDF p. 21 table 2 was held because too few eligible cells could be verified.",
         "PDF p. 21 table 3 was held because too few eligible cells could be verified.",
         "Scanned layout review found 2 candidate image-bearing pages, checked 0 with cropped OCR, and held 0 candidate rows. 0 pages lacked comparable positioned text, 0 candidate pages remained outside the OCR budget, and 0 groups could not be read by OCR."
-      ]
+      ],
+      "next_action": "Request a dated, attributable machine-readable export of the complete factual dataset from Institut national de la statistique du Mali, with its data licence and field definitions. For whole-work coverage, obtain an explicit reuse grant for this edition and any third-party components."
     },
     "r3-r2-9718bf3d24e2f71f": {
       "release": "R2V-79ee6a2c724fa7a0 · Exercice 2023 · edition package fa12723dc465",
@@ -2429,7 +2505,8 @@
         "Recorded reuse scope: Attributable factual data and table labels from the official publication. Ordonnance 2026-015/PT-RM, Article 14. Rights scope is limited to the data, not the original publication..",
         "PDF p. 1 table 1 was held because too few eligible cells could be verified.",
         "Scanned layout review found 11 candidate image-bearing pages, checked 0 with cropped OCR, and held 0 candidate rows. 0 pages lacked comparable positioned text, 0 candidate pages remained outside the OCR budget, and 0 groups could not be read by OCR."
-      ]
+      ],
+      "next_action": "Request a dated, attributable machine-readable export of the complete factual dataset from Direction nationale du Trésor et de la Comptabilité publique du Mali, with its data licence and field definitions. For whole-work coverage, obtain an explicit reuse grant for this edition and any third-party components."
     },
     "r3-r2-c27cbae97bb4d4f9": {
       "release": "R2V-160c5419bffd272d · Annuaire SNISS 2019",
@@ -2443,7 +2520,8 @@
         "Registered SHA-256: 94e06f3651957e7df3dd33ae39cd760396bbcd9fb9a9e6e89b29b1fb9bc5d9e0.",
         "Retrieval attempt: HTTP 503.",
         "Retrieval attempt: HTTP 503."
-      ]
+      ],
+      "next_action": "Request the registered edition from Direction générale de la santé et de l’hygiène publique du Mali via a stable archive or direct file. Verify SHA-256 94e06f3651957e7df3dd33ae39cd760396bbcd9fb9a9e6e89b29b1fb9bc5d9e0 before resuming rights and content review."
     },
     "r3-smart": {
       "release": "REL-8ad350ce28168115 · Enquête juillet–août 2018 · rapport septembre 2018 · edition package 37b1fbe91ef6",
@@ -2540,7 +2618,8 @@
         "PDF p. 119 table 2 was held because too few eligible cells could be verified.",
         "Scanned layout review found 16 candidate image-bearing pages, checked 0 with cropped OCR, and held 0 candidate rows. 0 pages lacked comparable positioned text, 0 candidate pages remained outside the OCR budget, and 0 groups could not be read by OCR.",
         "Component recovery held: 5 candidate cells were held under factual-only reuse terms."
-      ]
+      ],
+      "next_action": "Request a dated, attributable machine-readable export of the complete factual dataset from République du Mali · enquête SMART 2018, diffusée par UNICEF, with its data licence and field definitions. For whole-work coverage, obtain an explicit reuse grant for this edition and any third-party components."
     },
     "r3-vision": {
       "release": "REL-efdcea063d1fc9c1 · Vision Mali 2063 · diagnostic · edition package 540596d992a8",
@@ -2555,7 +2634,8 @@
       "details": [
         "Recorded reuse scope: Republic of Mali. Attributable factual data and field labels only. Ordonnance 2026-015/PT-RM, article 14..",
         "Scanned layout review found 156 candidate image-bearing pages, checked 0 with cropped OCR, and held 0 candidate rows. 2 pages lacked comparable positioned text, 0 candidate pages remained outside the OCR budget, and 0 groups could not be read by OCR."
-      ]
+      ],
+      "next_action": "Request a dated, attributable machine-readable export of the complete factual dataset from Ministère de l’Économie et des Finances du Mali, with its data licence and field definitions. For whole-work coverage, obtain an explicit reuse grant for this edition and any third-party components."
     },
     "r3-wbdoc": {
       "release": "VER-c0600cabb7355632 · October 2026 · projections for 2026 and 2028",
@@ -2567,7 +2647,8 @@
       "blocker_category": "Whole-work reuse unverified",
       "details": [
         "The World Bank data terms cover published numerical data. An exact whole-publication grant for this Poverty and Equity Brief was not established."
-      ]
+      ],
+      "next_action": "Request the complete dated data behind this Poverty and Equity Brief under the World Bank data terms. Request a separate whole-publication grant for the PDF and its editorial materials."
     }
   }
 }

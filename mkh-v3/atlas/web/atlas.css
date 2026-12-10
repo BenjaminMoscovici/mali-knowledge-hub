@@ -103,6 +103,7 @@ dialog::backdrop{background:#102a23a8}
 .detail-links{display:flex;flex-wrap:wrap;gap:11px;font-size:.83rem;color:#245a47;font-weight:695}
 .detail-section{border-top:1px solid #e5ece4;padding-top:12px;margin-top:16px}
 .detail-section h3{font-size:.98rem;margin-bottom:7px}
+.detail-section h4{font-size:.86rem;margin:10px 0 4px}
 .detail-section ul{padding-left:19px;margin:7px 0}
 .detail-section li{margin-bottom:5px;font-size:.88rem}
 .detail-section p,.detail-section summary{font-size:.86rem;margin-bottom:7px}

@@ -278,9 +278,12 @@ function openDetail(source, trigger) {
     if (source.audit.blocker_category) {
       coverage.append(element("p", source.audit.blocker_category, {class: "blocker-heading"}));
     }
+    if (source.audit.next_action) {
+      coverage.append(element("h4", "Next action"), element("p", source.audit.next_action));
+    }
     coverage.append(element("p", source.audit.original_check));
     list(coverage, [...source.audit.checks, ...(source.audit.details ?? [])]);
-    if (source.audit.next_needed) coverage.append(element("p", source.audit.next_needed));
+    if (!source.audit.next_action && source.audit.next_needed) coverage.append(element("p", source.audit.next_needed));
   } else {
     coverage.append(element("p", "An audit for this published version has yet to be recorded."));
   }

@@ -58,7 +58,7 @@ def compare_workbook(path, bundle, snapshots):
     from openpyxl.utils.cell import coordinate_from_string, column_index_from_string
     from scripts.build_edition import MAX_CELLS, safe_cell
     from scripts.workbook_cells import populated_rows
-    from scripts.workbook_structure import inventory
+    from scripts.workbook_structure import inventory, unresolved_formulas
     audited = []
     with path.open("rb") as file, closing(load_workbook(file, read_only=True, data_only=False, keep_links=False)) as workbook:
         tab = {table["title"]: table for table in bundle["tables"]}
@@ -102,7 +102,7 @@ def compare_workbook(path, bundle, snapshots):
                 audited.append(sheet.title)
             elif attachments.get(label) != "empty_sheet" and attachments.get(sheet.title) != "original_only":
                 raise ValueError(f"No disposition for worksheet {sheet.title}")
-    metadata_rows = 0
+    metadata_rows, formula_offsets = 0, 0
     with ZipFile(path) as archive:
         object_tables = [table for table in bundle["tables"] if "original_xml_part" in table["columns"]]
         for table in object_tables:
@@ -114,16 +114,28 @@ def compare_workbook(path, bundle, snapshots):
         for table in (part for part in bundle["tables"] if "workbook_part" in part["columns"]):
             expected, caches = inventory(archive, MAX_CELLS)
             _, uri = snapshots[table["name"]]
-            fields = ",".join(table["headers"])
             with closing(sqlite3.connect(uri, uri=True)) as db:
+                fields = ",".join(row[1] for row in db.execute(f'PRAGMA table_info("{table["name"]}")')
+                                  if row[1] in table["headers"])
                 records = {row[0]: list(row[1:]) for row in db.execute(f'SELECT id,{fields} FROM "{table["name"]}"')}
             if records != {key: [safe_cell(value) for value in values] for key, values in expected}:
                 raise ValueError("Published workbook and worksheet metadata differs from original XML")
             if table["verification"]["original_formula_caches"] != caches:
                 raise ValueError("Published formula cache counts disagree with original XML")
             metadata_rows += len(records)
+        for table in (part for part in bundle["tables"] if "original_cache_status" in part["columns"]):
+            expected = dict(unresolved_formulas(archive))
+            _, uri = snapshots[table["name"]]
+            with closing(sqlite3.connect(uri, uri=True)) as db:
+                fields = ",".join(row[1] for row in db.execute(f'PRAGMA table_info("{table["name"]}")')
+                                  if row[1] in table["headers"])
+                records = {row[0]: list(row[1:]) for row in db.execute(f'SELECT id,{fields} FROM "{table["name"]}"')}
+            if records != expected:
+                raise ValueError("Formula gaps and errors differ from the original OOXML cells")
+            formula_offsets += len(records)
     return (f"Workbook reconciled: {len(audited)} sheets checked against original row and column coordinates and populated values; "
-            f"{len(object_tables)} object inventories and {metadata_rows:,} workbook or worksheet metadata nodes checked.")
+            f"{len(object_tables)} object inventories and {metadata_rows:,} workbook or worksheet metadata nodes checked."
+            + (f" {formula_offsets:,} missing or errored formula caches matched to their original cells." if formula_offsets else ""))
 
 
 def compare_json(path, bundle, snapshots):
@@ -185,8 +197,26 @@ def audit_edition(knowledge, source, original, screen):
                     if verification["physical_pages"] != pages:
                         raise ValueError("PDF verification receipt differs from the original page count")
                     checks.append(verification["method"] + f" across {pages} original pages.")
+                    reviewed = verification.get("decorative_layout_pages", [])
+                    grids = verification.get("verified_grid_pages", [])
+                    if reviewed:
+                        checks.append(f"Visual review found only non-content design elements on PDF pages {ranges(reviewed)}.")
+                    if grids:
+                        checks.append(f"All material grids visually inventoried and positionally reconciled on PDF pages {ranges(grids)}.")
+                    if marks := verification.get("verified_text_markups"):
+                        checks.append(f"{marks} PDF text markups checked against both original PDF object readers.")
+            if added := document.get("verified_ocr_lines_added"):
+                lines = [p for p in source.get("passages", []) if " · verified OCR " in p["locator"]]
+                if len(lines) != added or any(not 1 <= p["page"] <= pages for p in lines):
+                    raise ValueError("Published optical line locators or count disagree")
+                checks.append(f"{added:,} additional searchable lines agreed across Tesseract and PP-OCR on rendered original pages.")
             for table in bundle.get("tables", []):
                 verification = table.get("verification", {})
+                if trial := verification.get("spatial_inventory"):
+                    summary = sum(item["verified"] + item["blank"] for item in trial.values())
+                    if summary != table["row_count"] or any(not 1 <= int(p) <= pages for p in trial):
+                        raise ValueError("Physical PDF grid inventory disagrees with table rows or pages")
+                    checks.append(f"{summary:,} geometrically located PDF grid cells reconciled to original readers, including verified blanks.")
                 if "physical_pages_checked" in verification:
                     spans = verification["page_inventory"]
                     enumerated = [p for span in spans for p in range(span["first"], span["last"] + 1)]
@@ -237,6 +267,22 @@ def ranges(pages):
     return ", ".join(str(a) if a == b else f"{a}–{b}" for a, b in spans)
 
 
+def blocked_action(source, cause):
+    publisher = source["publisher"]
+    if cause == "Original unavailable":
+        return (f"Request the registered edition from {publisher} via a stable archive or direct file. "
+                f"Verify SHA-256 {source['upstream_checksum']} before resuming rights and content review.")
+    if cause == "Checksum mismatch":
+        return (f"Ask {publisher} for the archived edition or snapshot with SHA-256 {source['upstream_checksum']}. "
+                "If the publisher can supply only a revised release, register it as a new edition with its own date and checksum.")
+    if cause == "Data-only reuse":
+        return (f"Request a dated, attributable machine-readable export of the complete factual dataset from {publisher}, "
+                "with its data licence and field definitions. For whole-work coverage, obtain an explicit reuse grant "
+                "for this edition and any third-party components.")
+    return (f"Ask {publisher} or the named rights holder to identify the reuse terms for this exact edition, "
+            "including annexes, images and third-party material. A dated grant or separately licensed publisher edition is needed.")
+
+
 def disposition(source, audit, recovery, pdf, extraction, review):
     bundle = source.get("edition_snapshot", {})
     evidence = []
@@ -252,7 +298,8 @@ def disposition(source, audit, recovery, pdf, extraction, review):
                 evidence.append(f"HTTP {attempt['http']} returned {attempt['bytes']:,} bytes with SHA-256 {attempt['sha256']}.")
             else:
                 evidence.append(f"Retrieval attempt: {attempt.get('error') or 'HTTP ' + str(attempt.get('http'))}.")
-        return {"outcome": "blocked", "blocker_category": cause, "details": evidence}
+        return {"outcome": "blocked", "blocker_category": cause, "details": evidence,
+                "next_action": blocked_action(source, cause)}
     if extraction.get("cells"):
         evidence.append(f"{extraction['cells']:,} additional verified PDF table cells are available as structured records.")
     evidence.extend(extraction.get("ruled", {}).get("attempt_gaps", []))
@@ -270,7 +317,8 @@ def disposition(source, audit, recovery, pdf, extraction, review):
         evidence.insert(0, review or f"Recorded reuse scope: {source.get('license') or 'no whole-work grant on record'}.")
         if extraction.get("outcome") == "no_corroborated_groups":
             evidence.append("The bounded unruled-table pass found no additional groups corroborated by both PDF readers.")
-        return {"outcome": "blocked", "blocker_category": cause, "details": evidence}
+        return {"outcome": "blocked", "blocker_category": cause, "details": evidence,
+                "next_action": blocked_action(source, cause)}
     for kind, pages in pdf.get("page_findings", {}).items():
         evidence.append(f"{kind.capitalize()} on {len(pages)} original PDF pages ({ranges(pages)}).")
     if audit.get("verification_failed"):
@@ -280,6 +328,8 @@ def disposition(source, audit, recovery, pdf, extraction, review):
             evidence.append(f"The original workbook has {caches['missing']:,} formulas without a cached value and "
                             f"{caches['error']:,} with an error cache. The edition preserves the formulas and the "
                             f"{caches['present']:,} usable publisher caches.")
+        if errors := table.get("verification", {}).get("original_error_codes"):
+            evidence.append("Original Excel error caches: " + ", ".join(f"{name} ({count})" for name, count in sorted(errors.items())) + ".")
     if pdf.get("embedded_files"):
         evidence.append(f"{pdf['embedded_files']} embedded PDF files require separate verification.")
     if pdf.get("error"):

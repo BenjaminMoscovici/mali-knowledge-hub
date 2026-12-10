@@ -12,6 +12,8 @@ import openpyxl
 
 from knowledge import Evidence, Knowledge, KnowledgeError
 from scripts.build_edition import build_edition
+from scripts.pdf_dual_ocr import corroborate
+from scripts.workbook_structure import unresolved_formulas
 
 
 def make_source(raw, terms):
@@ -78,6 +80,33 @@ class EditionCoverage(unittest.TestCase):
                                     {"id":"2", "code":"001", "reported_value":3, "uncalculated":None, "field_26":None}])
             self.assertEqual(formulas["row_count"], 2)
             self.assertEqual(metadata["verification"]["original_formula_caches"], {"present": 1, "missing": 1, "error": 0})
+            with zipfile.ZipFile(io.BytesIO(raw)) as original:
+                gaps = list(unresolved_formulas(original))
+            self.assertEqual(gaps, [("xl/worksheets/sheet1.xml:C2",
+                                     ["Sheet", "C2", "missing", None, "A2", "xl/worksheets/sheet1.xml"])])
+
+    def test_scanned_line_requires_matching_coordinates_text_and_confidence(self):
+        box = [(1, 1), (12, 1), (12, 8), (1, 8)]
+        words = [(5, 6, "01234", 96), (15, 6, "215", 100)]
+        self.assertEqual(corroborate(box, "01234", .98, words), ((1, 1, 12, 8), "01234"))
+        self.assertIsNone(corroborate(box, "01235", .98, words))
+        self.assertIsNone(corroborate(box, "01234", .75, words))
+
+    @unittest.skipUnless(all(importlib.util.find_spec(m) for m in ("fitz", "pdfplumber", "pypdfium2"))
+                         and shutil.which("pdftotext"), "offline PDF geometry tools required")
+    def test_one_row_comparison_retains_numeric_identifier_in_the_correct_cell(self):
+        import fitz
+        from scripts.pdf_spatial_tables import extract
+
+        with fitz.open() as pdf:
+            page = pdf.new_page()
+            page.draw_rect((40, 50, 340, 90))
+            page.draw_line((220, 50), (220, 90))
+            page.insert_text((50, 70), "Facility identifier")
+            page.insert_text((235, 70), "00120")
+            rows, report = extract(pdf.tobytes(), [1])
+        self.assertEqual([(v[2], v[3], v[-1]) for _, v in rows], [(1, 1, "Facility identifier"), (1, 2, "00120")])
+        self.assertEqual(report[1]["held"], 0)
 
     @unittest.skipUnless(importlib.util.find_spec("fitz") and shutil.which("pdftotext"), "offline PDF tools required")
     def test_pdf_reconciled_records_respect_data_only_rights_and_line_wrap(self):
