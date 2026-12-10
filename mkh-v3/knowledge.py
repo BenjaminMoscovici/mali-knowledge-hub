@@ -503,7 +503,9 @@ class Knowledge:
             for locator, rows in list(tables.items())[:3 - len(results)]:
                 indexes = list(rows)
                 selected = list(dict.fromkeys([*indexes[:3], *indexes[-4:]]))
-                output = [rows[row] for row in selected]
+                columns = sorted({key for row in selected for key in rows[row] if key != "printed_row"},
+                                 key=lambda key: int(key.split()[-1]))
+                output = [{"printed_row": row, **{key: rows[row].get(key) for key in columns}} for row in selected]
                 while output and len(json_text(output)) > 4500:
                     output.pop(len(output) // 2)
                 if not output:
