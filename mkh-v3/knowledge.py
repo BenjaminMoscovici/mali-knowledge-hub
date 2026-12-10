@@ -665,11 +665,17 @@ class Knowledge:
             return records
         points = {}
         for key, (label, lon, lat, raw) in records.items():
-            geometry = json.loads(raw) if raw else {}
-            coords = geometry.get("coordinates", []) if geometry.get("type") == "Point" else []
-            if len(coords) >= 2 and all(type(v) in {int, float} for v in (lon, lat, *coords[:2])):
-                if abs(coords[0] - lon) <= 1e-6 and abs(coords[1] - lat) <= 1e-6:
-                    points[key] = (label, lon, lat)
+            try:
+                geometry = json.loads(raw) if raw else None
+            except (TypeError, ValueError):
+                continue
+            if not isinstance(geometry, dict) or geometry.get("type") != "Point":
+                continue
+            coords = geometry.get("coordinates")
+            if (isinstance(coords, list) and len(coords) >= 2
+                    and all(type(v) in {int, float} for v in (lon, lat, *coords[:2]))
+                    and abs(coords[0] - lon) <= 1e-6 and abs(coords[1] - lat) <= 1e-6):
+                points[key] = (label, lon, lat)
         return points
 
     def query_result(self, evidence_id, sql, ledger):
