@@ -78,6 +78,19 @@ class EditionCoverage(unittest.TestCase):
             result = k.query_component(source["id"], table, f'SELECT original_json_record FROM "{table}" ORDER BY id', Evidence(k, False))
             self.assertEqual([json.loads(r["original_json_record"]) for r in result["data"]["rows"]], observations)
 
+    def test_component_profiles_reveal_repeated_labels_in_mixed_grain_table(self):
+        raw = b"scope,amount\nCOUNTRY,12\nSITE River,3\nSITE Canal,4\nZONE East,9\nZONE West,3\n"
+        terms = b"fixture licence"
+        source, receipt = make_source(raw, terms)
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp)
+            manifest = build_edition(source, "sites.csv", raw, receipt, terms, path)
+            k = Knowledge(path, releases=[manifest])
+            component = k.discover_components("", source["id"], "table", 0)["components"][0]
+            self.assertEqual(component["text_profiles"]["scope"], [
+                {"prefix": "SITE", "rows": 2, "example": "SITE Canal"},
+                {"prefix": "ZONE", "rows": 2, "example": "ZONE East"}])
+
     def test_sparse_workbook_preserves_published_formula_cache_and_missing_values(self):
         stored = io.BytesIO()
         workbook = openpyxl.Workbook()

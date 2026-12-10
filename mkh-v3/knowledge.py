@@ -349,9 +349,40 @@ class Knowledge:
                     "columns": spec["columns"]}
             if fields := point_fields(spec["columns"]):
                 item["point_columns"] = fields
+            if not results and representation == "table":
+                uri = self.edition_tables[source["id"]][spec["name"]][1]
+                item["text_profiles"] = self.component_text_profiles(spec, uri)
             results.append(item)
         return {"components": results, "matching_total": len(candidates),
                 "next_offset": offset + len(results) if offset + len(results) < len(candidates) else None}
+
+    @staticmethod
+    def component_text_profiles(spec, uri):
+        """Show repeated leading labels that can distinguish grains in published tables."""
+        if spec["row_count"] > 25000:
+            return {}
+        fields = [name for name, kind in spec["columns"].items() if kind == "TEXT" and
+                  name not in {"id", "locator"} and "json" not in name][:2]
+        profiles = {}
+        with closing(sqlite3.connect(uri, uri=True)) as db:
+            deadline = time.monotonic() + .4
+            db.set_progress_handler(lambda: time.monotonic() >= deadline, 500)
+            for name in fields:
+                field = '"' + name.replace('"', '""') + '"'
+                try:
+                    rows = db.execute(f'''SELECT substr(value,1,instr(value||' ',' ')-1) AS prefix,
+                        COUNT(*) AS frequency, MIN(value) AS example
+                        FROM (SELECT substr(trim({field}),1,100) AS value FROM "{spec['name']}")
+                        WHERE value <> '' GROUP BY prefix HAVING frequency > 1
+                        ORDER BY frequency DESC, prefix LIMIT 6''').fetchall()
+                except sqlite3.OperationalError as error:
+                    if getattr(error, "sqlite_errorcode", None) != sqlite3.SQLITE_INTERRUPT:
+                        raise
+                    break
+                if rows:
+                    profiles[name] = [{"prefix": value, "rows": frequency, "example": example}
+                                      for value, frequency, example in rows]
+        return profiles
 
     def source_page(self, query="", kind=None, offset=0, page_size=24, affinities=None):
         if type(offset) is not int or offset < 0 or (kind is not None and kind not in SOURCE_TYPES):

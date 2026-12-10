@@ -83,7 +83,9 @@ before concluding that verification is unavailable. A lead alone does not establ
 When a ranking or total uses a prejoined projection, check cohort counts, missing values, and the original_data_leads.
 If the original contains the requested population without the join, calculate from that original component.
 Prefer the direct original before a derived join when both can answer a single-source question. Scope totals and
-top-ranked rows to the same cohort. If component SQL times out, retry a simple filtered aggregate or sort over
+top-ranked rows to the same cohort. If an original mixes observations from different levels, check its column
+values for the requested observation type. Use distinct codes or published label prefixes when they distinguish
+the relevant rows. If component SQL times out, retry a simple filtered aggregate or sort over
 that component before switching to a smaller universe. Use discover_components when a measure exists in a
 secondary table or publication annex.
 For incomplete cross-source matches, inspect unmatched identifiers and test whether a defensible subset or
@@ -212,7 +214,8 @@ TOOL_SPECS = {
     "discover_components": (
         "Find directly queryable tables across published editions, including spreadsheet sheets, annexes and GeoJSON point layers. "
         "Use representation points to find coordinate components for a marker map. Optionally filter by source ID. "
-        "Returns the exact table and column names to use in query_component. Follow next_offset as needed.",
+        "Returns exact table and column names for query_component, with leading label frequencies for the first "
+        "table when available. Use those examples to identify the appropriate rows before aggregating. Follow next_offset as needed.",
         {"query": TEXT, "source_id": OPTIONAL_TEXT, "representation": {"type": "string", "enum": ["table", "points"]},
          "offset": INTEGER},
     ),
@@ -756,7 +759,7 @@ class Companion:
                 page["derived_data_leads"] = leads
             return page
         if name == "discover_components":
-            page = k.discover_components(**arguments)
+            page = await asyncio.to_thread(k.discover_components, **arguments)
             ledger.consulted.update({r["source_id"]: k.stamps[r["source_id"]] for r in page["components"]})
             return page
         if name == "compare_sources":
@@ -792,6 +795,10 @@ class Companion:
             ledger.consulted[key] = k.stamps[key]
             coverage = {"source_id": key, "release": source["release"], "url": source["url"],
                         **manifest_coverage(source, detail=True, offset=arguments["offset"])}
+            if arguments["offset"] == 0 and coverage.get("tables"):
+                table = coverage["tables"][0]
+                spec, uri = k.edition_tables[key][table["name"]]
+                table["text_profiles"] = await asyncio.to_thread(k.component_text_profiles, spec, uri)
             if arguments["offset"] == 0 and (leads := k.derived_data_leads([key])):
                 coverage["derived_data_leads"] = leads
             if arguments["offset"] == 0 and (originals := k.original_data_leads(key)):
