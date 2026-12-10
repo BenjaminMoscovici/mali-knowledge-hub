@@ -69,6 +69,12 @@ Use query_data for arithmetic and transformations. Use known source identifiers,
 and geography. Resolve ambiguous place names when the distinction matters. Preserve
 geographic levels, boundary versions, units, reporting periods, methods, country scope
 and exact constraints across follow-ups. Keep projections distinct from observations.
+Source discovery and coverage may return derived_data_leads: queryable datasets built
+from the original releases you found. For a count, grouping, or comparison, inspect the
+relevant data lead and run a scoped query instead of relying on a number appearing in
+prose or on the raw table row count. Check the lead's unit of analysis and period first.
+If the original passages cannot establish a requested result, check the related data
+before concluding that verification is unavailable. A lead alone does not establish a result.
 Only combine compatible, non-overlapping observations. Never substitute a national
 estimate for a local one, an administrative name for a verified crosswalk, or missing
 data for zero. Use the relevant denominator from the same scoped release. For a quantitative claim, check the original
@@ -504,7 +510,10 @@ def research_step(name, arguments, result, knowledge):
         detail = f'{len(result["data"]["rows"])} result rows'
     else:
         detail = ""
-    step["detail"] = " · ".join([*titles, *([detail] if detail else [])])
+    detail_parts = [*titles, *([detail] if detail else [])]
+    if isinstance(result, dict) and (leads := result.get("derived_data_leads")):
+        detail_parts.append(f"{len(leads)} linked data releases")
+    step["detail"] = " · ".join(detail_parts)
     return step
 
 
@@ -699,6 +708,8 @@ class Companion:
                 source = k.sources[row["id"]]
                 if source.get("table") and arguments["query"].strip():
                     row["columns"] = list(source["columns"])
+            if arguments["query"].strip() and (leads := k.derived_data_leads(row["id"] for row in page["sources"])):
+                page["derived_data_leads"] = leads
             return page
         if name == "compare_sources":
             ids = list(dict.fromkeys(arguments["source_ids"]))
@@ -731,8 +742,11 @@ class Companion:
             if arguments["offset"] < 0:
                 raise KnowledgeError("Provide a nonnegative component offset.")
             ledger.consulted[key] = k.stamps[key]
-            return {"source_id": key, "release": source["release"], "url": source["url"],
-                    **manifest_coverage(source, detail=True, offset=arguments["offset"])}
+            coverage = {"source_id": key, "release": source["release"], "url": source["url"],
+                        **manifest_coverage(source, detail=True, offset=arguments["offset"])}
+            if arguments["offset"] == 0 and (leads := k.derived_data_leads([key])):
+                coverage["derived_data_leads"] = leads
+            return coverage
         if name == "inspect_source":
             source = k.inspect(arguments["source_id"])
             ledger.consulted[source["id"]] = k.stamps[source["id"]]
@@ -818,6 +832,7 @@ class Companion:
         if source_id is not None:
             k.source(source_id)
         issues = []
+        matched_sources = {}
         for query in dict.fromkeys(queries):
             entries = k.index.rank(query, None if kind == "source" else kind, None, source_id)
             if kind == "passage":
@@ -832,6 +847,7 @@ class Companion:
             hits = []
             for entry in entries[offset:offset + 3]:
                 source = entry["source"]
+                matched_sources[source["id"]] = None
                 ledger.consulted[source["id"]] = k.stamps[source["id"]]
                 if kind == "passage":
                     hits.append(k.passage(entry, ledger))
@@ -843,7 +859,10 @@ class Companion:
             issues.append({"query": query, "matching": len(entries),
                            "next_offset": offset + len(hits) if offset + len(hits) < len(entries) else None,
                            "hits": hits})
-        return {"issues": issues}
+        result = {"issues": issues}
+        if leads := k.derived_data_leads(matched_sources):
+            result["derived_data_leads"] = leads
+        return result
 
     async def research(self, prompt, mode, history, prior_evidence, basis=None, inherited_web=False, recall=None, requirements=None, max_model_usd=None):
         started = time.monotonic()

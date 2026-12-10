@@ -202,6 +202,13 @@ class Knowledge:
             validate_scope(source.get("comparison_scope", {}))
             self.sources[source["id"]] = source
         self.stamps = {key: hashlib.sha256(json_text(s).encode()).hexdigest() for key, s in self.sources.items()}
+        self.derived_tables = defaultdict(list)
+        for key, source in self.sources.items():
+            if not (source.get("table") or self.edition_tables.get(key)):
+                continue
+            for upstream in source.get("derived_from", []):
+                if upstream != key and upstream in self.sources:
+                    self.derived_tables[upstream].append(key)
         for key, source in list(self.sources.items()):
             if "document_snapshot" in source:
                 from document_store import load_document
@@ -260,6 +267,23 @@ class Knowledge:
         if not isinstance(source_id, str) or source_id not in self.sources:
             raise KnowledgeError("The requested source is outside the published catalogue.")
         return self.sources[source_id]
+
+    def derived_data_leads(self, source_ids, limit=4):
+        """Follow published provenance from originals to their queryable representations."""
+        upstream_by_key = {}
+        for upstream in source_ids:
+            for key in self.derived_tables.get(upstream, []):
+                upstream_by_key.setdefault(key, []).append(upstream)
+        leads = []
+        for key, upstream in list(upstream_by_key.items())[:limit]:
+            source = self.source(key)
+            lead = {field: source[field] for field in ("id", "title", "description", "period", "table", "columns")
+                    if field in source}
+            lead["derived_from_matches"] = upstream
+            if not source.get("table"):
+                lead["edition_tables"] = list(self.edition_tables[key])[:4]
+            leads.append(lead)
+        return leads
 
     def boundaries(self, source_id):
         from spatial import load_geometry
@@ -410,6 +434,8 @@ class Knowledge:
         source = self.source(source_id)
         detail = self.describes(source)
         detail["coverage"] = manifest_coverage(source, detail=True)
+        if leads := self.derived_data_leads([source_id]):
+            detail["derived_data_leads"] = leads
         if source["type"] in {"dataset", "reference"}:
             snapshot = source.get("table_snapshot")
             detail["row_count"] = snapshot["row_count"] if snapshot else len(source["records"])

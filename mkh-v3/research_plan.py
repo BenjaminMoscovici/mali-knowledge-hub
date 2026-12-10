@@ -138,7 +138,10 @@ def prepare_issues(knowledge, issues, ledger):
                 matches.append({"id": item["id"], "source_id": source["id"], "locator": item["locator"],
                                 "offset": data.get("offset", 0) + position, "text": text,
                                 "preview": text != data["text"]})
-        packets.append({**issue, "source_leads": leads, "passages": matches})
+        packet = {**issue, "source_leads": leads, "passages": matches}
+        if related := knowledge.derived_data_leads((lead["id"] for lead in leads), limit=2):
+            packet["derived_data_leads"] = related
+        packets.append(packet)
     return packets
 
 

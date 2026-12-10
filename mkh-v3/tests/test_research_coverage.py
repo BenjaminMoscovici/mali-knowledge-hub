@@ -35,6 +35,33 @@ class ResearchCoverage(unittest.IsolatedAsyncioTestCase):
             self.assertFalse({hit["locator"] for hit in first["hits"] if hit["source_id"] == "reservoir-a"}
                              & {hit["locator"] for hit in page2["hits"]})
 
+    async def test_original_discovery_surfaces_its_published_queryable_derivative(self):
+        original = self.k.source("reservoir-a")
+        projection = {k: v for k, v in original.items() if k != "passages"}
+        projection.update(id="survey-matrix", title="Survey matrix", description="Typed cells", type="dataset",
+                          derived_from=[original["id"]], table="survey_rows",
+                          columns={"id": "TEXT", "locator": "TEXT", "status": "TEXT"},
+                          records=[{"id": "s1", "locator": "Row 1", "status": "in service"},
+                                   {"id": "s2", "locator": "Row 2", "status": "pending"}])
+        unpublished = {**projection, "id": "draft-matrix", "review": "draft"}
+        knowledge = Knowledge(releases=[original, projection, unpublished])
+        async with httpx.AsyncClient() as client:
+            companion = Companion(knowledge, client, None)
+            ledger = Evidence(knowledge, False)
+            discovered = await companion.run_tool("discover_sources", {"query": original["id"], "kind": "document"}, ledger)
+            self.assertEqual([source["id"] for source in discovered["sources"]], [original["id"]])
+            lead, = discovered["derived_data_leads"]
+            self.assertEqual((lead["id"], lead["table"], lead["derived_from_matches"]),
+                             ("survey-matrix", "survey_rows", [original["id"]]))
+            self.assertFalse(ledger.items)
+            covered = await companion.run_tool("read_source_coverage", {"source_id": original["id"], "offset": 0}, ledger)
+            self.assertEqual(covered["derived_data_leads"], [lead])
+            inspected = await companion.run_tool("inspect_source", {"source_id": original["id"]}, ledger)
+            self.assertEqual(inspected["derived_data_leads"], [lead])
+            result = await companion.run_tool("query_data", {"source_ids": [lead["id"]],
+                "sql": "SELECT COUNT(*) AS n FROM survey_rows WHERE status = 'in service'"}, ledger)
+            self.assertEqual(result["data"]["rows"], [{"n": 1}])
+
     async def test_a_valid_citation_does_not_close_an_uncovered_issue(self):
         for blocked in (False, True):
             with self.subTest(blocked=blocked):
